@@ -56,6 +56,7 @@ class SoftDeleteFeatureTest extends TestCase
         self::assertNotNull($serviceDate);
         Occurence::create([
             'service_id' => $service->id,
+            'recurrence_key' => 'manual-test',
             'start' => $serviceDate,
             'end' => $serviceDate->copy()->addHour(),
         ]);

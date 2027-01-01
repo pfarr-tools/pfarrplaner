@@ -76,27 +76,86 @@ class RecurrenceExceptionService
         }
         $key = $occurence->getAttribute('recurrence_key');
         if (is_string($key) && str_starts_with($key, 'add-')) {
-            $exceptionId = substr($key, 4);
-            $addition = ServiceRecurrenceException::query()
-                ->where('service_id', $serviceId)
-                ->where('kind', ServiceRecurrenceException::KIND_ADD)
-                ->whereKey($exceptionId)
-                ->first();
+            $addition = $this->additionForOccurrence($serviceId, substr($key, 4));
             $addition?->delete();
 
             return $addition;
         }
-        $originalStart = $this->originalStartFromKey($key) ?? $occurence->start;
+        $originalStart = $this->originalStartFromKey($key);
+        $matchedException = null;
+        if ($originalStart === null) {
+            $matchedException = $this->matchingExceptionForOccurrence($service, $occurence);
+            if ($matchedException instanceof ServiceRecurrenceException
+                && $matchedException->kind === ServiceRecurrenceException::KIND_ADD) {
+                $matchedException->delete();
+
+                return $matchedException;
+            }
+            if ($matchedException?->original_starts_at !== null) {
+                $originalStart = CarbonImmutable::instance($matchedException->original_starts_at)->utc();
+            }
+        }
+        $originalStart ??= $occurence->getAttribute('start');
         if (! $originalStart instanceof CarbonInterface) {
             return null;
         }
         $end = $occurence->getAttribute('end');
+        if ($matchedException instanceof ServiceRecurrenceException
+            && $matchedException->original_ends_at !== null) {
+            $end = $matchedException->original_ends_at;
+        }
 
         return $this->cancelOccurrence(
             $service,
             $originalStart,
             $end instanceof CarbonInterface ? $end : null,
         );
+    }
+
+    /**
+     * Lädt einen Zusatztermin über seine Kennung.
+     */
+    private function additionForOccurrence(int|string $serviceId, string $exceptionId): ?ServiceRecurrenceException
+    {
+        return ServiceRecurrenceException::query()
+            ->where('service_id', $serviceId)
+            ->where('kind', ServiceRecurrenceException::KIND_ADD)
+            ->whereKey($exceptionId)
+            ->first();
+    }
+
+    /**
+     * Sucht eine Ausnahme, deren Zielintervall zum materialisierten Vorkommen passt.
+     */
+    private function matchingExceptionForOccurrence(
+        Service $service,
+        Occurence $occurence,
+    ): ?ServiceRecurrenceException {
+        $start = $occurence->getAttribute('start');
+        $end = $occurence->getAttribute('end');
+        if (! $start instanceof CarbonInterface) {
+            return null;
+        }
+        $startUtc = CarbonImmutable::instance($start)->utc();
+        $endUtc = $end instanceof CarbonInterface ? CarbonImmutable::instance($end)->utc() : null;
+        foreach ($service->recurrenceExceptions()->orderBy('id')->get() as $exception) {
+            $candidateStart = $exception->starts_at ?? $exception->original_starts_at;
+            if ($candidateStart === null) {
+                continue;
+            }
+            if (! CarbonImmutable::instance($candidateStart)->utc()->equalTo($startUtc)) {
+                continue;
+            }
+            $candidateEnd = $exception->ends_at ?? $exception->original_ends_at;
+            if ($endUtc !== null && $candidateEnd !== null
+                && ! CarbonImmutable::instance($candidateEnd)->utc()->equalTo($endUtc)) {
+                continue;
+            }
+
+            return $exception;
+        }
+
+        return null;
     }
 
     /**

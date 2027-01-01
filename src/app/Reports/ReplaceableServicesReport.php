@@ -34,7 +34,6 @@ use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\People\ListedPerson;
-use App\Models\People\Participant;
 use App\Models\People\Team;
 use App\Models\People\User;
 use App\Models\Service;
@@ -43,6 +42,7 @@ use App\Services\MinistryService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -197,39 +197,43 @@ class ReplaceableServicesReport extends AbstractPDFDocumentReport
             app(CalendarAccessService::class)->forUser($this->authenticatedUser()),
             filter: static fn (Service $service): bool => $service->event_class === 'service',
         );
-        $servicesById = [];
-        $serviceIds = [];
-        foreach ($authorizedServices as $authorizedService) {
-            $authorizedId = $authorizedService->getKey();
-            if (is_int($authorizedId) || is_string($authorizedId)) {
-                $serviceIds[] = $authorizedId;
-                $servicesById[(string) $authorizedId] = $authorizedService;
-            }
-        }
-        $services = new EloquentCollection;
-        if ($serviceIds !== []) {
-            $participants = Participant::with('service')
-                ->where('user_id', $userId)
-                ->whereIn('service_id', $serviceIds)
-                ->get();
-            foreach ($participants as $participant) {
-                $serviceKey = (string) $participant->service_id;
-                if (isset($servicesById[$serviceKey])) {
-                    $participant->setRelation('service', $servicesById[$serviceKey]);
+        $services = [];
+        foreach ($authorizedServices as $service) {
+            foreach ($service->participants as $participant) {
+                if (! $participant instanceof User) {
+                    continue;
                 }
-                $services->push($participant);
+                $participantId = $participant->getKey();
+                if ((! is_int($participantId) && ! is_string($participantId))
+                    || (string) $participantId !== (string) $userId) {
+                    continue;
+                }
+                $pivot = $participant->getRelation('pivot');
+                $category = $pivot instanceof Pivot ? $pivot->getAttribute('category') : null;
+                if (! is_scalar($category)) {
+                    continue;
+                }
+                $services[] = [
+                    'category' => (string) $category,
+                    'service' => $service,
+                ];
             }
-            $services = $services->sortBy(
-                static function (Participant $participant): int {
-                    $service = $participant->getRelation('service');
-                    if (! $service instanceof Service || ! $service->date instanceof Carbon) {
-                        return 0;
-                    }
-
-                    return $service->date->getTimestamp();
-                },
-            )->values();
         }
+        usort(
+            $services,
+            static function (array $left, array $right): int {
+                $leftService = $left['service'] ?? null;
+                $rightService = $right['service'] ?? null;
+                $leftTimestamp = $leftService instanceof Service && $leftService->date instanceof Carbon
+                    ? $leftService->date->getTimestamp()
+                    : 0;
+                $rightTimestamp = $rightService instanceof Service && $rightService->date instanceof Carbon
+                    ? $rightService->date->getTimestamp()
+                    : 0;
+
+                return $leftTimestamp <=> $rightTimestamp;
+            },
+        );
 
         $ministries = MinistryService::POMA();
 

@@ -192,14 +192,29 @@ Tages- und Schnellauswahlrouten sowie die konstante Abfragezahl ab.
 Terminserien werden über `RecurrenceMaterializationService` innerhalb des
 rollierenden Horizonts (`calendar.recurrence_horizon_months`,
 `calendar.recurrence_past_months`, `calendar.recurrence_max_occurrences`)
-materialisiert. Jede materialisierte Zeile trägt in `occurences.recurrence_key`
-die stabile Recurrence-ID der Serie bzw. bei Zusatzterminen `add-<id>`. Der
-Abgleich ist idempotent: bestehende Vorkommen werden anhand dieser Kennung
-wiederverwendet und nur bei geänderten Zeiten aktualisiert; unveränderte
-Geschwistervorkommen behalten deshalb bei Anlage, Verschiebung, Überschreibung
-oder Löschung einer einzelnen Ausnahme ihre IDs. Gelöscht werden nur
-Vorkommen, die im Abgleichfenster tatsächlich entfallen sind; außerhalb des
-Fensters bedarfsgerecht materialisierte Einträge bleiben erhalten. Der
+materialisiert. Jede von der Anwendung materialisierte Zeile trägt in
+`occurences.recurrence_key` die stabile Recurrence-ID der Serie bzw. bei
+Zusatzterminen `add-<id>`. Die Migration `2027_01_01_000000_add_recurrence_key_to_occurences_table`
+ergänzt die Spalte, füllt alle Bestandszeilen über
+`RecurrenceKeyBackfillService` deterministisch nach und setzt anschließend den
+Unique-Index auf `(service_id, recurrence_key)`. Vorhandene Kennungen bleiben
+erhalten; verschobene und zusätzliche Ausnahmen werden über ihre Zielzeiten
+und die Serienexpansion zugeordnet. Nicht rekonstruierbare Altzeilen oder
+Kollisionen erhalten die eindeutige Ersatzkennung `legacy-<id>`, sodass ihre
+Datensatz-IDs erhalten bleiben und der Unique-Index den gesamten Altbestand
+schützt. Die Spalte bleibt für Übergangsbestände technisch nullable, wird von
+der Anwendung aber immer gesetzt; Altzeilen mit `NULL` oder `legacy-*` werden
+bei einem regulären Abgleich über ihr Zeitintervall übernommen.
+
+Der Abgleich ist idempotent, transaktional und je Gottesdienst über eine
+Zeilensperre serialisiert; das Anlegen fehlender Vorkommen erfolgt als
+konfliktbehandelter Insert/Upsert. Bestehende Vorkommen werden anhand ihrer
+Kennung oder ihres Zeitintervalls wiederverwendet und nur bei geänderten Zeiten
+aktualisiert; unveränderte Geschwistervorkommen behalten deshalb bei Anlage,
+Verschiebung, Überschreibung oder Löschung einer einzelnen Ausnahme ihre IDs.
+Der Abgleich erweitert sein Zeitfenster auf vorhandene Vorkommen und bereinigt
+auch außerhalb des rollierenden Horizonts materialisierte Zeilen, wenn sie
+durch eine Absage, Verschiebung oder gelöschte Ausnahme entfallen sind. Der
 beobachtete Wechsel gilt für Anlage, Änderung und Wiederherstellung;
 `calendar:recurrence:refresh` verlängert den Horizont idempotent. Dauerhafte
 Serienausnahmen (`ServiceRecurrenceException`) werden bei Anlage, Änderung,
@@ -209,7 +224,8 @@ reprojiziert und materialisiert, ohne dass ein Aufrufer `projectSource()` oder
 Ablösen einzelner Vorkommen legen ausschließlich die dauerhafte Ausnahme an
 und überlassen Reprojektion und Materialisierung dem Observer; bei
 verschobenen oder überschriebenen Vorkommen wird die Absage über die
-ursprüngliche Recurrence-ID aus `recurrence_key` gebildet. Ferien- und
+ursprüngliche Recurrence-ID aus `recurrence_key` gebildet, mit
+Ausnahmezuteilung als Rückfall für ältere Zeilen. Ferien- und
 Feiertagsdaten werden über `HolidayDataImportService` und
 `calendar:holidays:import` versioniert lokal importiert; anschließend werden
 Serienvorkommen und Projektionen erneuert. Unsichere Serien mit
@@ -217,10 +233,15 @@ Ferienregeln erhalten im Export einen endlichen `UNTIL`-Horizont, und
 konkrete Ferienausschlüsse fließen als `EXDATE` in das Read Model ein.
 Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionApiFeatureTest.php`,
-`tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php` und
+`tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php`,
+`tests/Feature/RecurrenceKeyMigrationFeatureTest.php`,
+`tests/Feature/MigrationUpgradeFeatureTest.php`,
+`tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php` und
 `tests/Feature/HolidayImportAndProjectionFeatureTest.php` decken Ausnahmen,
 stabile Geschwister-IDs, automatische Reprojektion, UI-/API-Folgeaufrufe,
-Horizont, Idempotenz und Ferienkorrekturen ab.
+Backfill und Rollback, MariaDB-Nebenläufigkeit, Horizont, Idempotenz und
+Ferienkorrekturen ab; `./planer dev migration:test` führt die Migrationstests
+mit aus.
 
 ### Änderungshistorie und inkrementelle Synchronisation
 
@@ -331,11 +352,18 @@ dienen; neue Lese- und Exportpfade müssen dagegen `CalendarQueryService` /
 `tests/Feature/CalendarEmbedMigrationFeatureTest.php` umfasst alle konkreten
 Berichtsklassen unter `app/Reports` einschließlich `FuneralsRelativesReport`
 sowie die umgestellten Embed-, Announcements-, Streaming-, Extranet- und
-Mail-Pfade. Weitere Tests prüfen Serienvorkommen, Ausnahmen, ausgeblendete
-Termine, Serienmaster vor dem Zeitraum, objektbezogene
-Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-/Kirchzettelausgaben,
-stabile Materialisierungs-IDs und die Abwesenheit direkter Abfragepfade in
-den umgestellten Klassen.
+Mail-Pfade. Sie erkennt jede statische Verwendung von `Service`, `Occurence`,
+`Absence` oder `Participant` außer `Service::mix` sowie direkte Tabellenabfragen
+auf `services`, `occurences`, `absences` und `service_user`; dadurch fallen auch
+`whereNull`, `whereDate`, `orderBy`, `pluck`, `first` und Relationen wie
+`Participant::with('service')` auf. Weitere Tests prüfen Serienvorkommen,
+Ausnahmen, ausgeblendete Termine, Serienmaster vor dem Zeitraum, objektbezogene
+Abwesenheitsfreigaben, Newsletter-/Bekanntgaben-Ausgaben, Ad-Kanäle
+(`Newsletter`, `Announcements`, `EmbedWebBuilder`), die echten Inhalte und
+Sichtbarkeitsgrenzen von `FuneralsRelativesReport`,
+`StreamingTroubleshooterController` und `RegulatoryReportMail` sowie stabile
+Materialisierungs-IDs und die Abwesenheit direkter Abfragepfade in den
+umgestellten Klassen.
 
 ### Bestehende Quellen als Projectors
 

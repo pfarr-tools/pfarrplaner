@@ -13,7 +13,9 @@
 
 namespace Tests\Feature;
 
+use App\Calendar\Data\RecurrenceOccurrence;
 use App\Calendar\Services\RecurrenceExceptionService;
+use App\Calendar\Services\RecurrenceMaterializationService;
 use App\Models\Calendar\CalendarHolidayCoverage;
 use App\Models\Calendar\Occurence;
 use App\Models\Calendar\SchoolHolidayPeriod;
@@ -22,6 +24,7 @@ use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -205,5 +208,115 @@ class RecurrenceMaterializationFeatureTest extends TestCase
         self::assertIsInt($id);
 
         return $id;
+    }
+
+    /**
+     * Prüft Bereinigung und ID-Erhalt außerhalb des rollierenden Materialisierungshorizonts.
+     */
+    public function test_exception_changes_reconcile_occurrences_outside_regular_horizon(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-06-01 12:00:00', 'Europe/Berlin'));
+        try {
+            $service = Service::factory()->createOne([
+                'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+                'rrule' => 'FREQ=WEEKLY;UNTIL=20321231T225959Z',
+            ]);
+            $serviceId = $service->getKey();
+            self::assertIsInt($serviceId);
+            $originalKey = '20320104T100000';
+            $originalStart = CarbonImmutable::parse('2032-01-04 09:00:00', 'UTC');
+            $originalEnd = CarbonImmutable::parse('2032-01-04 10:00:00', 'UTC');
+            $occurrence = new RecurrenceOccurrence(
+                recurrenceId: $originalKey,
+                originalStartsAt: $originalStart,
+                originalEndsAt: $originalEnd,
+                startsAt: $originalStart,
+                endsAt: $originalEnd,
+                allDay: false,
+            );
+            $materializer = app(RecurrenceMaterializationService::class);
+            $row = $materializer->ensureOccurrence($service, $occurrence);
+            $rowId = $this->occurrenceId($row);
+            self::assertSame($originalKey, $row->getAttribute('recurrence_key'));
+
+            $exceptions = app(RecurrenceExceptionService::class);
+            $movedStart = CarbonImmutable::parse('2032-01-05 09:00:00', 'UTC');
+            $movedEnd = CarbonImmutable::parse('2032-01-05 10:00:00', 'UTC');
+            $move = $exceptions->moveOccurrence(
+                $service,
+                $originalStart,
+                $movedStart,
+                $movedEnd,
+            );
+            $movedRow = Occurence::query()->find($rowId);
+            self::assertInstanceOf(Occurence::class, $movedRow);
+            self::assertSame('2032-01-05 09:00:00', $movedRow->start?->utc()->format('Y-m-d H:i:s'));
+            self::assertSame($originalKey, $movedRow->getAttribute('recurrence_key'));
+
+            $move->delete();
+            $restoredRow = Occurence::query()->find($rowId);
+            self::assertInstanceOf(Occurence::class, $restoredRow);
+            self::assertSame('2032-01-04 09:00:00', $restoredRow->start?->utc()->format('Y-m-d H:i:s'));
+
+            $exceptions->cancelOccurrence($service, $originalStart);
+            self::assertDatabaseMissing('occurences', ['id' => $rowId]);
+            self::assertSame(0, Occurence::query()
+                ->where('service_id', $serviceId)
+                ->where('recurrence_key', $originalKey)
+                ->count());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    /**
+     * Prüft Übernahme von NULL-/Legacy-Zeilen, Duplikatbereinigung und idempotente Läufe.
+     */
+    public function test_sync_adopts_legacy_rows_removes_duplicates_and_keeps_ids_on_repeat(): void
+    {
+        CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-06-01 12:00:00', 'Europe/Berlin'));
+        try {
+            $service = Service::factory()->createOne([
+                'date' => CarbonImmutable::parse('2026-06-07 10:00:00', 'Europe/Berlin')->utc(),
+                'rrule' => 'FREQ=WEEKLY;COUNT=3',
+            ]);
+            $serviceId = $service->getKey();
+            self::assertIsInt($serviceId);
+            $initial = $this->occurrencesByRecurrenceKey($serviceId);
+            $june7Id = $this->occurrenceId($initial['20260607T100000']);
+            $june14Id = $this->occurrenceId($initial['20260614T100000']);
+            $june21Id = $this->occurrenceId($initial['20260621T100000']);
+
+            DB::table('occurences')->where('id', $june14Id)->update(['recurrence_key' => null]);
+            DB::table('occurences')->where('id', $june21Id)->update(['recurrence_key' => 'legacy-'.$june21Id]);
+            $duplicateId = DB::table('occurences')->insertGetId([
+                'service_id' => $serviceId,
+                'recurrence_key' => null,
+                'start' => '2026-06-07 08:00:00',
+                'end' => '2026-06-07 09:00:00',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('occurences')->where('id', $june7Id)->update(['recurrence_key' => null]);
+
+            $materializer = app(RecurrenceMaterializationService::class);
+            self::assertSame(3, $materializer->sync($service));
+            $after = $this->occurrencesByRecurrenceKey($serviceId);
+            self::assertSame($june7Id, $this->occurrenceId($after['20260607T100000']));
+            self::assertSame($june14Id, $this->occurrenceId($after['20260614T100000']));
+            self::assertSame($june21Id, $this->occurrenceId($after['20260621T100000']));
+            self::assertDatabaseMissing('occurences', ['id' => $duplicateId]);
+            self::assertSame($june7Id, DB::table('occurences')
+                ->where('id', $june7Id)
+                ->where('recurrence_key', '20260607T100000')
+                ->value('id'));
+            $snapshot = Occurence::query()->where('service_id', $serviceId)->orderBy('id')
+                ->get(['id', 'recurrence_key', 'start', 'end', 'updated_at'])->toArray();
+            self::assertSame(3, $materializer->sync($service));
+            self::assertSame($snapshot, Occurence::query()->where('service_id', $serviceId)->orderBy('id')
+                ->get(['id', 'recurrence_key', 'start', 'end', 'updated_at'])->toArray());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 }

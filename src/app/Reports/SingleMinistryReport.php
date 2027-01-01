@@ -34,9 +34,9 @@ use App\Calendar\Data\CalendarQuery;
 use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\CalendarEventQueryService;
 use App\Models\Location;
-use App\Models\People\Participant;
 use App\Models\Service;
 use App\Services\FileNameService;
+use App\Services\MinistryService;
 use App\Services\RoleService;
 use App\Support\SpreadsheetFormulaSanitizer;
 use Carbon\Carbon;
@@ -315,40 +315,30 @@ class SingleMinistryReport extends AbstractPDFDocumentReport
      */
     protected function getAvailableMinistries(): array
     {
-        $tmpMinistries = Participant::query()
-            ->pluck('category')
-            ->unique();
-
         $ministries = [];
-        foreach ($tmpMinistries as $ministry) {
+        foreach (MinistryService::all(true) as $ministry => $label) {
             if (! is_string($ministry)) {
                 continue;
             }
             switch ($ministry) {
                 case 'P':
                     if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_PASTOR)) {
-                        /** @var string $label */
-                        $label = config('labels.pastor');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'O':
                     if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_ORGANIST)) {
-                        /** @var string $label */
-                        $label = config('labels.organist');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'M':
                     if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_SACRISTAN)) {
-                        /** @var string $label */
-                        $label = config('labels.sacristan');
                         $ministries[$ministry] = $label;
                     }
                     break;
                 case 'A':
                     if ($this->authenticatedUser()->can(RoleService::PERMISSION_SERVICE_GENERAL)) {
-                        $ministries[$ministry] = 'Weitere Beteiligte';
+                        $ministries[$ministry] = $label;
                     }
                     break;
                 default:

@@ -112,10 +112,13 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   reprojiziert und materialisiert. Unveränderte Geschwistervorkommen behalten
   dabei ihre IDs; die Endpunkte zum Löschen oder Ablösen einzelner Vorkommen
   legen nur die dauerhafte Ausnahme an und löschen keine materialisierten
-  Zeilen manuell. Erscheint eine abgesagte oder verschobene Ausnahme doppelt
-  oder fehlt sie, prüfen Sie mit `calendar:verify` die Projektion und mit
-  `calendar:recurrence:refresh` den Materialisierungshorizont; manuelle Aufrufe
-  von `projectSource()` sind dafür nicht vorgesehen.
+  Zeilen manuell. Das Upgrade füllt `occurences.recurrence_key` für
+  Bestandszeilen nach; nicht rekonstruierbare Altzeilen erhalten
+  `legacy-<id>` und werden bei einem passenden Abgleich über ihr
+  Zeitintervall übernommen. Erscheint eine abgesagte oder verschobene Ausnahme
+  doppelt oder fehlt sie, prüfen Sie mit `calendar:verify` die Projektion und
+  mit `calendar:recurrence:refresh` den Materialisierungshorizont; manuelle
+  Aufrufe von `projectSource()` sind dafür nicht vorgesehen.
 - In `api.events.range` muss `raw.occurence_id` bei Serien einer gültigen
   materialisierten Vorkommens-ID entsprechen. Der Endpunkt materialisiert
   fehlende Vorkommen im angefragten Zeitraum idempotent anhand der stabilen

@@ -11,6 +11,7 @@
  * @version git: $Id$
  */
 
+use App\Calendar\Services\RecurrenceKeyBackfillService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,24 +20,28 @@ use Illuminate\Support\Facades\Schema;
  * Ergänzt materialisierte Vorkommen um eine stabile Serienidentität.
  *
  * Die Kennung entspricht der Recurrence-ID der Serie bzw. bei Zusatzterminen
- * der Ausnahme-ID. Dadurch behalten unveränderte Vorkommen bei einem Abgleich
- * ihre bestehenden Datensatz-IDs.
+ * der Ausnahme-ID. Bestehende Vorkommen werden vor dem Setzen des eindeutigen
+ * Index deterministisch nachgefüllt; nicht rekonstruierbare Altzeilen erhalten
+ * eine eindeutige legacy-<id>-Kennung, ohne ihre Datensatz-ID zu verlieren.
  */
 class AddRecurrenceKeyToOccurencesTable extends Migration
 {
     /**
-     * Fügt die Spalte und den eindeutigen Serienschlüssel hinzu.
+     * Fügt die Spalte hinzu, füllt Bestandszeilen nach und setzt den Unique-Index.
      */
     public function up(): void
     {
         Schema::table('occurences', function (Blueprint $table): void {
             $table->string('recurrence_key', 64)->nullable()->after('service_id');
+        });
+        app(RecurrenceKeyBackfillService::class)->backfill();
+        Schema::table('occurences', function (Blueprint $table): void {
             $table->unique(['service_id', 'recurrence_key'], 'occurences_service_recurrence_unique');
         });
     }
 
     /**
-     * Entfernt den Serienschlüssel wieder.
+     * Entfernt den Unique-Index und die Serienkennung wieder.
      */
     public function down(): void
     {

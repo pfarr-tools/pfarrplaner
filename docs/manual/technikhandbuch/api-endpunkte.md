@@ -93,9 +93,14 @@ bedarfsgerecht an. Daher liefert `raw.occurence_id` auch bei Serien und
 außerhalb des Horizonts eine gültige Vorkommens-ID und bleibt für unveränderte
 Geschwistervorkommen bei Ausnahmeänderungen stabil. Die Zeilen werden beim
 Anlegen, Verschieben, Überschreiben und Löschen von Serienausnahmen automatisch
-reprojiziert und materialisiert; nur tatsächlich entfallene Vorkommen werden
-gelöscht (`EventApiFeatureTest`, `RecurrenceExceptionApiFeatureTest`,
-`RecurrenceMaterializationFeatureTest`).
+reprojiziert und materialisiert; auch außerhalb des rollierenden Horizonts
+bedarfsgerecht angelegte Vorkommen werden dabei bereinigt, wenn sie durch eine
+Ausnahme entfallen, und behalten bei Verschiebungen ihre IDs. Parallele
+Materialisierungen werden je Gottesdienst transaktional serialisiert und über
+konfliktbehandelte Inserts abgesichert (`EventApiFeatureTest`,
+`RecurrenceExceptionApiFeatureTest`, `RecurrenceMaterializationFeatureTest`,
+`OccurrenceMaterializationConcurrencyFeatureTest`,
+`RecurrenceKeyMigrationFeatureTest`).
 
 ## Gottesdienste
 

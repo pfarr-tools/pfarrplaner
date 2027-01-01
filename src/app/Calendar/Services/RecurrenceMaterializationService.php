@@ -19,6 +19,7 @@ use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -47,8 +48,13 @@ class RecurrenceMaterializationService
             if (! is_int($serviceId) && ! is_string($serviceId)) {
                 return 0;
             }
+            $this->lockServiceRow($serviceId);
             /** @var EloquentCollection<int, Occurence> $existing */
-            $existing = Occurence::query()->where('service_id', $serviceId)->get();
+            $existing = Occurence::query()
+                ->where('service_id', $serviceId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
             if ($service->date === null) {
                 foreach ($existing as $row) {
                     $row->delete();
@@ -67,23 +73,34 @@ class RecurrenceMaterializationService
                 $to = CarbonImmutable::now('Europe/Berlin')
                     ->addMonths($this->configInt('calendar.recurrence_horizon_months', 60, 1))
                     ->endOfDay();
-                $max = $this->configInt('calendar.recurrence_max_occurrences', 5000, 1);
+                $configuredMax = $this->configInt('calendar.recurrence_max_occurrences', 5000, 1);
+                foreach ($existing as $row) {
+                    $start = $row->getAttribute('start');
+                    $end = $row->getAttribute('end');
+                    if ($start instanceof CarbonInterface && $start->lt($from)) {
+                        $from = CarbonImmutable::instance($start)->subDay();
+                    }
+                    if ($end instanceof CarbonInterface && $end->gt($to)) {
+                        $to = CarbonImmutable::instance($end)->addDay();
+                    }
+                }
+                $max = max($configuredMax, count($existing) * 4 + 100);
             }
             $result = $this->recurrences->expand($service, $from, $to, $max);
             $byKey = [];
-            $unkeyed = [];
+            $legacy = [];
             foreach ($existing as $row) {
                 $key = $row->getAttribute('recurrence_key');
-                if (is_string($key) && $key !== '') {
+                if (is_string($key) && $key !== '' && ! str_starts_with($key, 'legacy-')) {
                     $byKey[$key] = $row;
                 } else {
-                    $unkeyed[] = $row;
+                    $legacy[] = $row;
                 }
             }
             $matchedIds = [];
             $count = 0;
             foreach ($result->occurrences as $occurrence) {
-                $row = $this->findExistingRow($occurrence, $byKey, $unkeyed);
+                $row = $this->findExistingRow($occurrence, $byKey, $legacy);
                 $row = $this->storeOccurrence($serviceId, $row, $occurrence);
                 $rowId = $row->getKey();
                 if (is_int($rowId) || is_string($rowId)) {
@@ -94,10 +111,6 @@ class RecurrenceMaterializationService
             foreach ($existing as $row) {
                 $rowId = $row->getKey();
                 if ((is_int($rowId) || is_string($rowId)) && isset($matchedIds[(string) $rowId])) {
-                    continue;
-                }
-                if ($from !== null && $to !== null
-                    && ! $this->overlapsWindow($row, $from, $to)) {
                     continue;
                 }
                 $row->delete();
@@ -121,19 +134,27 @@ class RecurrenceMaterializationService
             if (! is_int($serviceId) && ! is_string($serviceId)) {
                 throw new \InvalidArgumentException('Gottesdienst ohne gültige Kennung.');
             }
+            $this->lockServiceRow($serviceId);
             $key = $occurrence->recurrenceId;
             /** @var Occurence|null $row */
             $row = Occurence::query()
                 ->where('service_id', $serviceId)
                 ->where('recurrence_key', $key)
+                ->lockForUpdate()
                 ->first();
             if (! $row instanceof Occurence) {
                 $startUtc = $occurrence->startsAt->utc();
                 $endUtc = $occurrence->endsAt->utc();
-                foreach (Occurence::query()
+                $legacyRows = Occurence::query()
                     ->where('service_id', $serviceId)
-                    ->whereNull('recurrence_key')
-                    ->get() as $candidate) {
+                    ->where(function (Builder $query): void {
+                        $query->whereNull('recurrence_key')
+                            ->orWhere('recurrence_key', 'like', 'legacy-%');
+                    })
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+                foreach ($legacyRows as $candidate) {
                     if ($this->sameInterval($candidate, $startUtc, $endUtc)) {
                         $row = $candidate;
                         break;
@@ -169,9 +190,9 @@ class RecurrenceMaterializationService
      * Findet ein bestehendes Vorkommen anhand stabiler Kennung oder Zeitintervall.
      *
      * @param  array<string, Occurence>  $byKey  Bereits zugeordnete Vorkommen.
-     * @param  array<int, Occurence>  $unkeyed  Noch nicht zugeordnete Altvorkommen.
+     * @param  array<int, Occurence>  $legacy  Übernahmebereite Alt- oder Legacy-Vorkommen.
      */
-    private function findExistingRow(RecurrenceOccurrence $occurrence, array &$byKey, array &$unkeyed): ?Occurence
+    private function findExistingRow(RecurrenceOccurrence $occurrence, array &$byKey, array &$legacy): ?Occurence
     {
         $key = $occurrence->recurrenceId;
         if (isset($byKey[$key])) {
@@ -182,9 +203,9 @@ class RecurrenceMaterializationService
         }
         $startUtc = $occurrence->startsAt->utc();
         $endUtc = $occurrence->endsAt->utc();
-        foreach ($unkeyed as $index => $candidate) {
+        foreach ($legacy as $index => $candidate) {
             if ($this->sameInterval($candidate, $startUtc, $endUtc)) {
-                unset($unkeyed[$index]);
+                unset($legacy[$index]);
 
                 return $candidate;
             }
@@ -217,10 +238,41 @@ class RecurrenceMaterializationService
             return $row;
         }
 
-        /** @var Occurence $created */
-        $created = Occurence::query()->create($attributes + ['service_id' => $serviceId]);
+        $now = now()->format('Y-m-d H:i:s');
+        DB::table('occurences')->insertOrIgnore([
+            'service_id' => $serviceId,
+            'recurrence_key' => $occurrence->recurrenceId,
+            'start' => $occurrence->startsAt->utc()->format('Y-m-d H:i:s'),
+            'end' => $occurrence->endsAt->utc()->format('Y-m-d H:i:s'),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        /** @var Occurence|null $stored */
+        $stored = Occurence::query()
+            ->where('service_id', $serviceId)
+            ->where('recurrence_key', $occurrence->recurrenceId)
+            ->lockForUpdate()
+            ->first();
+        if (! $stored instanceof Occurence) {
+            throw new \RuntimeException('Materialisiertes Vorkommen konnte nicht gespeichert werden.');
+        }
+        $stored->fill($attributes);
+        if ($stored->isDirty()) {
+            $stored->save();
+        }
 
-        return $created;
+        return $stored;
+    }
+
+    /**
+     * Sperrt den Gottesdienst-Datensatz zur Serialisierung paralleler Materialisierung.
+     */
+    private function lockServiceRow(int|string $serviceId): void
+    {
+        DB::table('services')
+            ->where('id', $serviceId)
+            ->lockForUpdate()
+            ->first(['id']);
     }
 
     /**
@@ -235,20 +287,6 @@ class RecurrenceMaterializationService
             && $rowEnd instanceof CarbonInterface
             && $rowStart->utc()->equalTo($startUtc)
             && $rowEnd->utc()->equalTo($endUtc);
-    }
-
-    /**
-     * Prüft, ob ein materialisiertes Vorkommen mit dem Abgleichfenster überlappt.
-     */
-    private function overlapsWindow(Occurence $row, CarbonInterface $from, CarbonInterface $to): bool
-    {
-        $rowStart = $row->getAttribute('start');
-        $rowEnd = $row->getAttribute('end');
-        if (! $rowStart instanceof CarbonInterface || ! $rowEnd instanceof CarbonInterface) {
-            return true;
-        }
-
-        return $rowStart->lt($to) && $rowEnd->gt($from);
     }
 
     /**

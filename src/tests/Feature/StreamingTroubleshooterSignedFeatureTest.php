@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\Models\Places\City;
 use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -74,5 +75,60 @@ class StreamingTroubleshooterSignedFeatureTest extends TestCase
             'city' => $city->name,
             'broadcast' => 'broadcast-id',
         ]))->assertUnauthorized();
+    }
+
+    /**
+     * Prüft echte Inhalte und Sichtbarkeitsgrenzen der signierten Troubleshooter-Seite.
+     */
+    public function test_signed_troubleshooter_page_lists_only_authorized_services(): void
+    {
+        $city = City::factory()->createOne(['name' => 'Streamgemeinde']);
+        $foreignCity = City::factory()->createOne(['name' => 'Fremdgemeinde']);
+        $withStream = Service::factory()->createOne([
+            'city_id' => $city->id,
+            'date' => now()->addDays(2)->setTime(10, 0),
+            'youtube_url' => 'https://youtu.be/stream-id',
+            'hidden' => false,
+        ]);
+        $withoutStream = Service::factory()->createOne([
+            'city_id' => $city->id,
+            'date' => now()->addDays(3)->setTime(10, 0),
+            'youtube_url' => '',
+            'hidden' => false,
+        ]);
+        $hidden = Service::factory()->createOne([
+            'city_id' => $city->id,
+            'date' => now()->addDays(4)->setTime(10, 0),
+            'youtube_url' => '',
+            'hidden' => true,
+        ]);
+        $foreign = Service::factory()->createOne([
+            'city_id' => $foreignCity->id,
+            'date' => now()->addDays(5)->setTime(10, 0),
+            'youtube_url' => '',
+            'hidden' => false,
+        ]);
+
+        $this->get(URL::signedRoute('streaming.troubleshooter', ['city' => $city->name]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('streaming/troubleshooter')
+                ->where('nextServicesWithStream.0.id', $withStream->id)
+                ->where('nextServicesWithoutStream.0.id', $withoutStream->id)
+                ->where('actionUrls.activateService', function (mixed $urls) use ($withStream, $withoutStream, $hidden, $foreign): bool {
+                    $urlList = $urls instanceof Collection ? $urls->all() : $urls;
+                    if (! is_array($urlList)) {
+                        return false;
+                    }
+                    $keys = array_map(
+                        static fn (int|string $key): string => (string) $key,
+                        array_keys($urlList),
+                    );
+
+                    return in_array((string) $withStream->id, $keys, true)
+                        && in_array((string) $withoutStream->id, $keys, true)
+                        && ! in_array((string) $hidden->id, $keys, true)
+                        && ! in_array((string) $foreign->id, $keys, true);
+                }));
     }
 }

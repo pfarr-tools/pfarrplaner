@@ -302,6 +302,63 @@ final class MigrationUpgradeFeatureTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+        $releaseLocationId = $release->table('locations')->insertGetId([
+            'city_id' => $cityId,
+            'name' => 'Altkirche',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $serviceData = [
+            'city_id' => $cityId,
+            'location_id' => $releaseLocationId,
+            'date' => '2026-06-07 08:00:00',
+            'end' => '2026-06-07 09:00:00',
+            'rrule' => 'FREQ=WEEKLY;COUNT=2',
+            'is_allday' => false,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+        /** @var array<int, mixed> $serviceColumns */
+        $serviceColumns = $release->select('PRAGMA table_info(services)');
+        foreach ($serviceColumns as $column) {
+            if (! is_object($column)) {
+                continue;
+            }
+            $columnData = get_object_vars($column);
+            $rawName = $columnData['name'] ?? null;
+            $columnName = is_scalar($rawName) ? (string) $rawName : '';
+            if ($columnName === '' || $columnName === 'id' || array_key_exists($columnName, $serviceData)) {
+                continue;
+            }
+            $rawNotNull = $columnData['notnull'] ?? 0;
+            $notNull = is_numeric($rawNotNull) ? (int) $rawNotNull : 0;
+            $default = $columnData['dflt_value'] ?? null;
+            if ($notNull === 1 && $default === null) {
+                $rawType = $columnData['type'] ?? '';
+                $type = is_string($rawType) ? strtolower($rawType) : '';
+                $serviceData[$columnName] = str_contains($type, 'int')
+                    || str_contains($type, 'decimal')
+                    || str_contains($type, 'real')
+                    || str_contains($type, 'bool')
+                    ? 0
+                    : '';
+            }
+        }
+        $releaseServiceId = $release->table('services')->insertGetId($serviceData);
+        $releaseOccurrenceOneId = $release->table('occurences')->insertGetId([
+            'service_id' => $releaseServiceId,
+            'start' => '2026-06-07 08:00:00',
+            'end' => '2026-06-07 09:00:00',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $releaseOccurrenceTwoId = $release->table('occurences')->insertGetId([
+            'service_id' => $releaseServiceId,
+            'start' => '2026-06-14 08:00:00',
+            'end' => '2026-06-14 09:00:00',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         $this->runMigrationProcess(['migrate', '--database=sqlite', '--force']);
         $this->assertDatabaseHas('cities', ['name' => 'Bestandsstadt'], 'release_upgrade');
@@ -366,6 +423,10 @@ final class MigrationUpgradeFeatureTest extends TestCase
         $this->assertSame('service', $release->table('comments')->where('id', $commentId)->value('commentable_type'));
         $this->assertSame('Bestandskommentar', $release->table('comments')->where('id', $commentId)->value('body'));
         $this->assertSame('service', $release->table('attachment_upload_sessions')->where('id', $sessionId)->value('attachable_type'));
+        $this->assertTrue($this->hasUniqueIndex('release_upgrade', 'occurences', ['service_id', 'recurrence_key']));
+        $this->assertSame('20260607T100000', $release->table('occurences')->where('id', $releaseOccurrenceOneId)->value('recurrence_key'));
+        $this->assertSame('20260614T100000', $release->table('occurences')->where('id', $releaseOccurrenceTwoId)->value('recurrence_key'));
+        $this->assertSame(2, $release->table('occurences')->where('service_id', $releaseServiceId)->count());
     }
 
     /** Remove the test's isolated database connection and migration snapshot. */
