@@ -37,6 +37,7 @@ class ServicePolicyUnitTest extends TestCase
         $this->policy = new ServicePolicy;
         Permission::findOrCreate('gd-bearbeiten', 'web');
         Permission::findOrCreate('gd-allgemein-bearbeiten', 'web');
+        Permission::findOrCreate(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, 'web');
     }
 
     public function test_view_always_returns_true(): void
@@ -175,6 +176,7 @@ class ServicePolicyUnitTest extends TestCase
         $otherCity = City::factory()->create();
         $predicant = User::factory()->create();
         $predicant->assignRole(RoleService::ROLE_PREDICANT);
+        $predicant->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $predicant->cities()->attach($city->id, ['permission' => 'r']);
 
         $openFuture = Service::factory()->create([
@@ -219,15 +221,21 @@ class ServicePolicyUnitTest extends TestCase
 
         $pastor = User::factory()->create();
         $pastor->assignRole(RoleService::ROLE_PASTOR);
+        $pastor->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $pastor->cities()->attach($city->id, ['permission' => 'r']);
         $worshipEditor = User::factory()->create();
         $worshipEditor->assignRole(RoleService::ROLE_WORSHIP_EDITOR);
+        $worshipEditor->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $worshipEditor->cities()->attach($city->id, ['permission' => 'r']);
+        $delegated = User::factory()->create();
+        $delegated->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
+        $delegated->cities()->attach($city->id, ['permission' => 'r']);
         $regular = User::factory()->create();
         $regular->cities()->attach($city->id, ['permission' => 'r']);
 
         $this->assertTrue($this->policy->claimPredicant($pastor, $openFuture));
         $this->assertTrue($this->policy->claimPredicant($worshipEditor, $openFuture));
+        $this->assertTrue($this->policy->claimPredicant($delegated, $openFuture));
         $this->assertFalse($this->policy->claimPredicant($regular, $openFuture));
     }
 }

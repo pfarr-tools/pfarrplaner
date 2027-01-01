@@ -19,11 +19,18 @@ use App\Models\Service;
 use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class TabApiFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Permission::findOrCreate(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, 'web');
+    }
 
     /**
      * @return void
@@ -295,6 +302,7 @@ class TabApiFeatureTest extends TestCase
         $user->cities()->attach($city->id);
         if ($predicant) {
             $user->assignRole(RoleService::ROLE_PREDICANT);
+            $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         }
         if ($tabs !== null) {
             $user->setSetting('homeScreenTabsConfig', ['tabs' => $tabs]);

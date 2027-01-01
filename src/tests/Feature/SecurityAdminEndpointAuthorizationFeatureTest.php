@@ -17,6 +17,7 @@ use App\Http\Middleware\ForceDomain;
 use App\Models\People\User;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /** Negative authorization coverage for privileged UserController endpoints. */
@@ -202,8 +203,10 @@ final class SecurityAdminEndpointAuthorizationFeatureTest extends TestCase
     /** Administrator:innen dürfen Wartungspatches ausführen. */
     public function test_admin_can_run_maintenance_patch(): void
     {
+        Permission::findOrCreate(RoleService::PERMISSION_MAINTENANCE_PATCH, 'web');
         $admin = User::factory()->create();
         $admin->assignRole(RoleService::ROLE_ADMIN);
+        $admin->givePermissionTo(RoleService::PERMISSION_MAINTENANCE_PATCH);
 
         $this->actingAs($admin)
             ->post('/patch/unknown')

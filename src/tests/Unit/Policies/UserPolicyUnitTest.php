@@ -34,6 +34,8 @@ class UserPolicyUnitTest extends TestCase
         Permission::findOrCreate('benutzer-bearbeiten', 'web');
         Permission::findOrCreate('benutzerliste-lokal-sehen', 'web');
         Permission::findOrCreate('fremden-urlaub-bearbeiten', 'web');
+        Permission::findOrCreate(RoleService::PERMISSION_MAINTENANCE_PATCH, 'web');
+        Permission::findOrCreate(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE, 'web');
     }
 
     public function test_super_admin_can_index(): void
@@ -137,19 +139,19 @@ class UserPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->delete($administrator, $subject));
     }
 
-    public function test_find_duplicates_requires_super_admin(): void
+    public function test_find_duplicates_requires_duplicate_capability(): void
     {
         $user = User::factory()->create();
         $this->assertFalse($this->policy->findDuplicates($user));
-        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $user->givePermissionTo(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE);
         $this->assertTrue($this->policy->findDuplicates($user));
     }
 
-    public function test_fix_duplicates_requires_super_admin(): void
+    public function test_fix_duplicates_requires_duplicate_capability(): void
     {
         $user = User::factory()->create();
         $this->assertFalse($this->policy->fixDuplicates($user));
-        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $user->givePermissionTo(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE);
         $this->assertTrue($this->policy->fixDuplicates($user));
     }
 
@@ -185,17 +187,18 @@ class UserPolicyUnitTest extends TestCase
     }
 
     /** Wartungspatches bleiben Administrator- und Super-Administratorkonten vorbehalten. */
-    public function test_run_maintenance_patch_requires_admin_roles(): void
+    public function test_run_maintenance_patch_requires_maintenance_capability(): void
     {
         $regular = User::factory()->create();
+        $delegated = User::factory()->create();
+        $delegated->givePermissionTo(RoleService::PERMISSION_MAINTENANCE_PATCH);
         $admin = User::factory()->create();
         $admin->assignRole(RoleService::ROLE_ADMIN);
-        $superAdmin = User::factory()->create();
-        $superAdmin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $admin->givePermissionTo(RoleService::PERMISSION_MAINTENANCE_PATCH);
 
         $this->assertFalse($this->policy->runMaintenancePatch($regular));
+        $this->assertTrue($this->policy->runMaintenancePatch($delegated));
         $this->assertTrue($this->policy->runMaintenancePatch($admin));
-        $this->assertTrue($this->policy->runMaintenancePatch($superAdmin));
     }
 
     /** Die Wiederherstellungshistorie ist nur für andere Konten und Super-Administratoren sichtbar. */

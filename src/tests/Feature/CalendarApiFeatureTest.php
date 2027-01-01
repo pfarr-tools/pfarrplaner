@@ -43,7 +43,7 @@ class CalendarApiFeatureTest extends TestCase
         $calendarsRef->setAccessible(true);
         $calendarsRef->setValue(null, []);
 
-        foreach (['gd-bearbeiten', 'gd-allgemein-bearbeiten', 'gd-opfer-bearbeiten'] as $perm) {
+        foreach (['gd-bearbeiten', 'gd-allgemein-bearbeiten', 'gd-opfer-bearbeiten', RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM] as $perm) {
             Permission::firstOrCreate(['name' => $perm]);
         }
     }
@@ -103,6 +103,7 @@ class CalendarApiFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($city->id, ['permission' => 'r']);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $service = Service::factory()->create([
             'city_id' => $city->id,
             'date' => Carbon::tomorrow(),

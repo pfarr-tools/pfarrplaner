@@ -175,7 +175,7 @@ class UserPolicy
      */
     public function findDuplicates(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
+        return $user->hasPermissionTo(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE);
     }
 
     /**
@@ -183,7 +183,7 @@ class UserPolicy
      */
     public function fixDuplicates(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
+        return $user->hasPermissionTo(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE);
     }
 
     /**
@@ -257,11 +257,11 @@ class UserPolicy
      * Prüft, ob der Benutzer Wartungspatches ausführen darf.
      *
      * @param  User  $user  Anfragender Benutzer.
-     * @return bool true für Administrator- und Super-Administrator-Konten.
+     * @return bool true bei der Capability `wartungspatches-ausfuehren`.
      */
     public function runMaintenancePatch(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_ADMIN) || $user->hasRole(RoleService::ROLE_SUPER_ADMIN);
+        return $user->hasPermissionTo(RoleService::PERMISSION_MAINTENANCE_PATCH);
     }
 
     /**

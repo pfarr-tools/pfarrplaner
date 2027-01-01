@@ -128,15 +128,11 @@ class ServicePolicy
      * Prüft, ob die Person zur Übernahme offener Predigeranfragen berechtigt ist.
      *
      * @param  User  $user  Zu prüfende Person.
-     * @return bool true für Prädikant:innen, Gottesdienstbearbeiter:innen und Pfarrer:innen.
+     * @return bool true bei der Capability `predigerdienste-uebernehmen`.
      */
     public function hasPredicantClaimRole(User $user): bool
     {
-        return $user->hasAnyRole([
-            RoleService::ROLE_PREDICANT,
-            RoleService::ROLE_WORSHIP_EDITOR,
-            RoleService::ROLE_PASTOR,
-        ]);
+        return $user->hasPermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
     }
 
     /**

@@ -45,6 +45,23 @@ class RoleConfigurationFeatureTest extends TestCase
         $this->assertContains('rollen-bearbeiten', $configuration['permissions']);
         $this->assertContains('pfarrer_urlaub_lesen', $configuration['permissions']);
         $this->assertContains('pfarrer_urlaub_lesen', $configuration['roles']['Gemeindesekretär:in']);
+        foreach ([
+            RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM,
+            RoleService::PERMISSION_LEAVE_POOLS_EDIT,
+            RoleService::PERMISSION_MAINTENANCE_PATCH,
+            RoleService::PERMISSION_DUPLICATE_USERS_MANAGE,
+        ] as $permission) {
+            $this->assertContains($permission, $configuration['permissions']);
+        }
+        $this->assertContains(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, $configuration['roles'][RoleService::ROLE_PREDICANT]);
+        $this->assertContains(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, $configuration['roles'][RoleService::ROLE_WORSHIP_EDITOR]);
+        $this->assertContains(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, $configuration['roles'][RoleService::ROLE_PASTOR]);
+        $this->assertContains(RoleService::PERMISSION_LEAVE_POOLS_EDIT, $configuration['roles'][RoleService::ROLE_PASTOR]);
+        $this->assertContains(RoleService::PERMISSION_LEAVE_POOLS_EDIT, $configuration['roles'][RoleService::ROLE_ADMIN]);
+        $this->assertContains(RoleService::PERMISSION_LEAVE_POOLS_EDIT, $configuration['roles'][RoleService::ROLE_SUPER_ADMIN]);
+        $this->assertContains(RoleService::PERMISSION_MAINTENANCE_PATCH, $configuration['roles'][RoleService::ROLE_ADMIN]);
+        $this->assertContains(RoleService::PERMISSION_MAINTENANCE_PATCH, $configuration['roles'][RoleService::ROLE_SUPER_ADMIN]);
+        $this->assertContains(RoleService::PERMISSION_DUPLICATE_USERS_MANAGE, $configuration['roles'][RoleService::ROLE_SUPER_ADMIN]);
     }
 
     public function test_sync_is_idempotent_and_keeps_unconfigured_records(): void
@@ -64,6 +81,8 @@ class RoleConfigurationFeatureTest extends TestCase
         $this->assertDatabaseHas('roles', ['name' => 'Legacy Rolle']);
         $this->assertDatabaseHas('permissions', ['name' => 'legacy-permission']);
         $this->assertDatabaseHas('permissions', ['name' => 'gd-kasualien-nur-statistik']);
+        $this->assertDatabaseHas('permissions', ['name' => RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM]);
+        $this->assertDatabaseHas('permissions', ['name' => RoleService::PERMISSION_LEAVE_POOLS_EDIT]);
     }
 
     public function test_dry_run_does_not_change_the_database(): void

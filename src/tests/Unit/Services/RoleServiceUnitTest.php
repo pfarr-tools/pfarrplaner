@@ -34,6 +34,14 @@ class RoleServiceUnitTest extends TestCase
         $this->assertIsString(RoleService::ROLE_PREDICANT);
     }
 
+    public function test_capability_permission_constants_are_defined(): void
+    {
+        $this->assertEquals('predigerdienste-uebernehmen', RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
+        $this->assertEquals('urlaubspools-verwalten', RoleService::PERMISSION_LEAVE_POOLS_EDIT);
+        $this->assertEquals('wartungspatches-ausfuehren', RoleService::PERMISSION_MAINTENANCE_PATCH);
+        $this->assertEquals('benutzer-duplikate-verwalten', RoleService::PERMISSION_DUPLICATE_USERS_MANAGE);
+    }
+
     public function test_role_constants_are_distinct(): void
     {
         $roles = [

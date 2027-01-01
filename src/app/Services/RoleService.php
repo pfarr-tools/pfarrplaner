@@ -115,4 +115,12 @@ class RoleService
     public const PERMISSION_ROLES_EDIT = 'rollen-bearbeiten';
 
     public const PERMISSION_LEAVE_READ = 'urlaub-lesen';
+
+    public const PERMISSION_PREDICANT_SERVICES_CLAIM = 'predigerdienste-uebernehmen';
+
+    public const PERMISSION_LEAVE_POOLS_EDIT = 'urlaubspools-verwalten';
+
+    public const PERMISSION_MAINTENANCE_PATCH = 'wartungspatches-ausfuehren';
+
+    public const PERMISSION_DUPLICATE_USERS_MANAGE = 'benutzer-duplikate-verwalten';
 }

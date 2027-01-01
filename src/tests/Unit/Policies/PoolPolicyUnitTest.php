@@ -18,6 +18,7 @@ use App\Models\People\User;
 use App\Policies\PoolPolicy;
 use App\Services\RoleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class PoolPolicyUnitTest extends TestCase
@@ -30,6 +31,15 @@ class PoolPolicyUnitTest extends TestCase
     {
         parent::setUp();
         $this->policy = new PoolPolicy;
+        Permission::findOrCreate(RoleService::PERMISSION_LEAVE_POOLS_EDIT, 'web');
+    }
+
+    private function userWithPoolPermission(): User
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
+
+        return $user;
     }
 
     public function test_regular_user_cannot_view_any(): void
@@ -38,17 +48,23 @@ class PoolPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->viewAny($user));
     }
 
-    public function test_pastor_can_view_any(): void
+    public function test_user_with_pool_permission_can_view_any(): void
+    {
+        $user = $this->userWithPoolPermission();
+        $this->assertTrue($this->policy->viewAny($user));
+    }
+
+    public function test_pastor_role_receives_pool_permission_from_configuration(): void
     {
         $user = User::factory()->create();
         $user->assignRole(RoleService::ROLE_PASTOR);
         $this->assertTrue($this->policy->viewAny($user));
     }
 
-    public function test_admin_can_view_any(): void
+    public function test_admin_role_with_pool_permission_can_view_any(): void
     {
-        $user = User::factory()->create();
-        $user->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $user = $this->userWithPoolPermission();
+        $user->assignRole(RoleService::ROLE_ADMIN);
         $this->assertTrue($this->policy->viewAny($user));
     }
 
@@ -59,10 +75,9 @@ class PoolPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->view($user, $pool));
     }
 
-    public function test_pastor_can_view(): void
+    public function test_user_with_pool_permission_can_view(): void
     {
-        $user = User::factory()->create();
-        $user->assignRole(RoleService::ROLE_PASTOR);
+        $user = $this->userWithPoolPermission();
         $pool = Pool::factory()->create();
         $this->assertTrue($this->policy->view($user, $pool));
     }
@@ -73,10 +88,9 @@ class PoolPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->create($user));
     }
 
-    public function test_pastor_can_create(): void
+    public function test_user_with_pool_permission_can_create(): void
     {
-        $user = User::factory()->create();
-        $user->assignRole(RoleService::ROLE_PASTOR);
+        $user = $this->userWithPoolPermission();
         $this->assertTrue($this->policy->create($user));
     }
 
@@ -87,10 +101,9 @@ class PoolPolicyUnitTest extends TestCase
         $this->assertFalse($this->policy->delete($user, $pool));
     }
 
-    public function test_pastor_can_delete(): void
+    public function test_user_with_pool_permission_can_delete(): void
     {
-        $user = User::factory()->create();
-        $user->assignRole(RoleService::ROLE_PASTOR);
+        $user = $this->userWithPoolPermission();
         $pool = Pool::factory()->create();
         $this->assertTrue($this->policy->delete($user, $pool));
     }

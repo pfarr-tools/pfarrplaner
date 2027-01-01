@@ -9,11 +9,18 @@ use App\Models\Service;
 use App\Services\RoleService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class PredicantServicesFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Permission::findOrCreate(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM, 'web');
+    }
 
     public function test_tab_shows_only_open_future_services_in_visible_cities(): void
     {
@@ -22,6 +29,7 @@ class PredicantServicesFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($visibleCity);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
 
         $openService = Service::factory()->create([
             'city_id' => $visibleCity->id,
@@ -56,6 +64,7 @@ class PredicantServicesFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($city);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $service = Service::factory()->create([
             'city_id' => $city->id,
             'date' => Carbon::tomorrow(),
@@ -84,6 +93,7 @@ class PredicantServicesFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($visibleCity);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $service = Service::factory()->create([
             'city_id' => $otherCity->id,
             'date' => Carbon::tomorrow(),
@@ -124,6 +134,7 @@ class PredicantServicesFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($city, ['permission' => 'r']);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $service = Service::factory()->create([
             'city_id' => $city->id,
             'date' => Carbon::tomorrow(),
@@ -148,6 +159,7 @@ class PredicantServicesFeatureTest extends TestCase
         $user = User::factory()->create();
         $user->cities()->attach($city);
         $user->assignRole(RoleService::ROLE_PREDICANT);
+        $user->givePermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
         $service = Service::factory()->create([
             'city_id' => $city->id,
             'date' => Carbon::yesterday(),

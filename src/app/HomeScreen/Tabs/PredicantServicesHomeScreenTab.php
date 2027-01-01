@@ -38,11 +38,11 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
     /**
      * Prüft, ob der Reiter für den Benutzer verfügbar ist.
      *
-     * Verfügbar ist er für Prädikant:innen, Gottesdienstbearbeiter:innen und
-     * Pfarrer:innen. Ohne übergebenen Benutzer wird der angemeldete verwendet.
+     * Verfügbar ist er bei der Capability `predigerdienste-uebernehmen`.
+     * Ohne übergebenen Benutzer wird der angemeldete verwendet.
      *
      * @param  User|null  $user  Benutzer oder null für den angemeldeten Benutzer.
-     * @return bool true bei einer der genannten Rollen.
+     * @return bool true bei vorhandener Capability.
      */
     public function isAvailable(?User $user = null): bool
     {
@@ -51,11 +51,7 @@ class PredicantServicesHomeScreenTab extends AbstractHomeScreenTab
             return false;
         }
 
-        return $user->hasAnyRole([
-            RoleService::ROLE_PREDICANT,
-            RoleService::ROLE_WORSHIP_EDITOR,
-            RoleService::ROLE_PASTOR,
-        ]);
+        return $user->hasPermissionTo(RoleService::PERMISSION_PREDICANT_SERVICES_CLAIM);
     }
 
     /**

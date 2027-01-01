@@ -581,7 +581,13 @@ Gemeindeschreibberechtigung.
 
 Die Zuordnung einzelner Rollen zu globalen Berechtigungen bleibt ausschließlich
 in `roles.php` gepflegt; Tests und Handbuch duplizieren diese Konfiguration
-nicht als zweite ausführbare Rollenquelle.
+nicht als zweite ausführbare Rollenquelle. Fachliche Capabilities werden als
+Spatie-Permissions abgebildet: `predigerdienste-uebernehmen` steuert die
+Übernahme offener Predigeranfragen, `urlaubspools-verwalten` den Zugriff auf
+Urlaubspools, `wartungspatches-ausfuehren` die Wartungspatches und
+`benutzer-duplikate-verwalten` die Duplikatverwaltung. Die fachlichen Rollen
+erhalten diese Permissions in `config/roles.php`; dynamische Regeln wie
+Gemeinde-Scope, Zeitfenster und Workflow bleiben davon getrennt in den Policies.
 
 ### Kontextbezogene Autorisierung
 

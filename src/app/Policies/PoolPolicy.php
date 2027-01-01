@@ -7,9 +7,9 @@ use App\Models\People\User;
 use App\Services\RoleService;
 
 /**
- * Regelt den Zugriff auf Urlaubspools: Nur Pfarrer:innen und Administratoren dürfen darauf zugreifen.
+ * Regelt den Zugriff auf Urlaubspools über die Capability `urlaubspools-verwalten`.
  *
- * Die Rollenprüfung gilt für Ansehen, Anlegen, Ändern und Löschen gleichermaßen.
+ * Die Permission gilt für Ansehen, Anlegen, Ändern und Löschen gleichermaßen.
  */
 class PoolPolicy
 {
@@ -18,7 +18,7 @@ class PoolPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -26,7 +26,7 @@ class PoolPolicy
      */
     public function index(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -34,7 +34,7 @@ class PoolPolicy
      */
     public function view(User $user, Pool $pool): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -42,7 +42,7 @@ class PoolPolicy
      */
     public function create(User $user): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -50,7 +50,7 @@ class PoolPolicy
      */
     public function update(User $user, Pool $pool): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -58,7 +58,7 @@ class PoolPolicy
      */
     public function delete(User $user, Pool $pool): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -66,7 +66,7 @@ class PoolPolicy
      */
     public function restore(User $user, Pool $pool): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 
     /**
@@ -74,6 +74,6 @@ class PoolPolicy
      */
     public function forceDelete(User $user, Pool $pool): bool
     {
-        return $user->hasRole(RoleService::ROLE_PASTOR) || $user->isAdmin;
+        return $user->hasPermissionTo(RoleService::PERMISSION_LEAVE_POOLS_EDIT);
     }
 }
