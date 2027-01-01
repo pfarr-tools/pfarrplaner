@@ -384,28 +384,50 @@ schrittweise Umstellung bestehender Webkalender-Verbraucher.
 
 ### Kalenderrelevante Organisation und Zuständigkeiten
 
-Die Schattenmodelle `organizations`, `districts`, `organization_relations`,
-`district_organization`, `organization_user` und `district_user` bilden
-stabile Organisationsidentitäten mit Gültigkeitszeiträumen ab. `Organization`
-besitzt UUID, Typ, Name, Nachfolgerbezug und eine eindeutige Zuordnung zur
-Legacy-Gemeinde (`legacy_city_id`); `District` ordnet Pfarrämter als Bezirke
-ein. Hierarchie, Nutzerzuständigkeiten und Vertretungsrollen sind datiert
-(`valid_from`/`valid_to`), sodass Fusionen die alte Identität erhalten und
-aktive Zuordnungen auf die Nachfolgeorganisation übertragen
-(`OrganizationService::merge()`), während historische Abfragen weiterhin die
-alten Stände sehen.
+Die verbindlichen Kernentscheidungen und der stufenweise Migrationsplan stehen
+in [ADR 001](adr/001-organisationsmodell.md). Danach bleiben Organisation,
+Pfarrbezirk, Pfarramt, Veranstaltungsort/Gebäude, Zuständigkeit und
+Einsatzpools fachlich getrennt: `Organization` trägt die stabile
+Organisationsidentität, `District` den datierten Pfarrbezirk, `Parish` das
+Pfarramt als Büro- und Kontaktstelle, `Location` den Veranstaltungsort bzw.
+Raum und ein künftiges `buildings` das physische Gebäude. Bezirke und
+Pfarramtsstellen werden nicht zusammengeführt, sondern über die datierte
+Zuordnung `district_parish` verbunden; `street_ranges` gehören fachlich zum
+Bezirk. Pools und `poolmasters` bleiben Einsatzplanung ohne
+Organisationsrechte.
+
+In #336 umgesetzt sind die Schattenmodelle `organizations`, `districts`,
+`organization_relations`, `district_organization`, `organization_user` und
+`district_user` mit datierten Gültigkeitszeiträumen sowie die Modelle
+`Organization` und `District`. `Organization` besitzt UUID, Typ, Name,
+Nachfolgerbezug und eine eindeutige Zuordnung zur Legacy-Gemeinde
+(`legacy_city_id`); `District` wird je Legacy-Pfarramt über das eindeutige
+`legacy_parish_id` gespiegelt. Hierarchie, Nutzerzuständigkeiten und
+Vertretungsrollen sind datiert (`valid_from`/`valid_to`), sodass Fusionen die
+alte Identität erhalten und aktive Zuordnungen auf die Nachfolgeorganisation
+übertragen (`OrganizationService::merge()`), während historische Abfragen
+weiterhin die alten Stände sehen.
 
 `OrganizationBackfillService` übernimmt Gemeinden, `parent_id`-Hierarchien,
-`city_user`, Pfarrämter, `district_organization` und `parish_user` idempotent
-in die neuen Tabellen; die Migration stößt ihn beim Upgrade an. Bestehende
+`city_user`, Pfarramtsbezirke, `district_organization` und `parish_user`
+idempotent am Stichtag in die neuen Tabellen; die Migration stößt ihn beim
+Upgrade an. Noch nicht umgesetzt sind Orts-/Gebäudeverweise, `district_parish`,
+die Verlagerung der Straßenbereiche, eine Umstellung der Autorisierung auf
+Organisationspivots oder eine Migration der Integrationsfelder; diese
+Zielphasen sind in ADR 001 konkret abgegrenzt. Bestehende
 `CalendarDefinition`-/`CalendarConnection`-Filter auf Gemeinde-IDs bleiben
 kompatibel; `CalendarQuery` unterstützt zusätzlich `organizationIds` und löst
-sie über `legacy_city_id` auf, sodass Kalenderabfragen langfristig an stabile
-Organisationsidentitäten gebunden werden können. Tests in
-`tests/Feature/OrganizationModelFeatureTest.php` und
-`tests/Feature/OrganizationCalendarFilterFeatureTest.php` decken Backfill,
-Idempotenz, Vertretungen, Fusionen, historische Gültigkeit und Kalenderfilter
-ab.
+sie derzeit über `legacy_city_id` auf, sodass Kalenderabfragen langfristig an
+stabile Organisationsidentitäten gebunden werden können. Die kontextbezogene
+Autorisierung aus #337 bleibt auf Policies/Gates und den bisherigen
+Gemeinde-/Pfarramtsrechten aufgebaut, prüft jede Anfrage neu und ist unter
+Octane/Horizon ohne prozessweiten Rechtexport ausgeführt. Tests in
+`tests/Feature/OrganizationModelFeatureTest.php`,
+`tests/Feature/OrganizationCalendarFilterFeatureTest.php`,
+`tests/Feature/ContextualAuthorizationMatrixFeatureTest.php` und
+`tests/Architecture/OrganizationArchitectureDocumentationTest.php` decken
+Backfill, Idempotenz, Vertretungen, Fusionen, historische Gültigkeit,
+Kalenderfilter, Autorisierungsgrenzen und die Dokumentationskonsistenz ab.
 ### Kalenderdefinitionen und externe Verbindungen
 
 Kalenderfilter liegen in `calendar_definitions` (`CalendarDefinition`) mit
