@@ -351,17 +351,10 @@
 </template>
 
 <script>
-import { useForm } from '@inertiajs/vue3'
+import { useForm, usePage } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import {
-    buildRiteAutosavePayload,
-    clearRiteDraft,
-    getRiteDraft,
-    isRiteAutosaveConflict,
-    saveRiteDraft,
-    updateRiteBaseTimestamp,
-} from '../../helpers/riteAutoSave'
+import { useRiteAutosave } from '../../composables/useRiteAutosave'
 import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
 import TabHeader from '../../components/Ui/tabs/tabHeader.vue'
 import FormGroup from '../../components/Ui/forms/FormGroup.vue'
@@ -421,6 +414,35 @@ function formatBaptismForForm(baptism, currentUserName) {
     formData.first_contact_with = formData.first_contact_with || currentUserName
 
     return formData
+}
+
+/**
+ * Bereitet die Taufe für die Übermittlung an den Server vor.
+ *
+ * @param {{ data: () => import('./Types/RiteTypes').BaptismFormData }} form Taufeintrag.
+ * @returns {Record<string, unknown>} Speicherbare Formulardaten.
+ */
+function prepareBaptismForm(form) {
+    const record = __.cloneDeep(form.data())
+    record.dob = formatDateValue(record.dob)
+    record.first_contact_on = formatDateValue(record.first_contact_on)
+    record.dimissorial_requested = formatDateValue(record.dimissorial_requested)
+    record.dimissorial_received = formatDateValue(record.dimissorial_received)
+    record.appointment = formatDateTimeValue(record.appointment)
+
+    return /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record))
+}
+
+/**
+ * Liest die Inertia-Seitenprops während der Setup-Phase.
+ *
+ * @returns {import('../Inputs/Types/PageTypes').PageProps} Geteilte Seitenprops.
+ */
+function currentPageProps() {
+    const page = usePage()
+    return /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
+        /** @type {unknown} */ (page.props ?? {})
+    )
 }
 
 /**
@@ -495,22 +517,62 @@ export default {
             default: emptyArrayDefault,
         },
     },
-    data() {
-        const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
-            /** @type {unknown} */ (this.$page.props)
-        )
+    setup(props) {
+        const pageProps = currentPageProps()
         const baptismData = /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
-            /** @type {unknown} */ (this.baptism)
+            /** @type {unknown} */ (props.baptism)
         )
         const myBaptism = useForm(
             formatBaptismForForm(baptismData, pageProps.currentUser.data.name),
         )
-        const baseUpdatedAt =
-            typeof baptismData.updated_at === 'string' ? baptismData.updated_at : null
-        const autoSaveDraft =
-            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').BaptismFormData> | null} */ (
-                getRiteDraft('baptisms', baptismData.id)
-            )
+        const autosave = useRiteAutosave({
+            rite: 'baptisms',
+            updateRoute: 'baptisms.update',
+            form: /** @type {import('../../composables/useRiteAutosave').RiteAutosaveOptions['form']} */ (
+                /** @type {unknown} */ (myBaptism)
+            ),
+            initialUpdatedAt:
+                typeof baptismData.updated_at === 'string' ? baptismData.updated_at : null,
+            /**
+             * Liefert den aktuellen Formularstand für die Autosave-Überwachung.
+             *
+             * @returns {string} Serialisierte Formulardaten.
+             */
+            getSnapshot: () => JSON.stringify(prepareBaptismForm(/** @type {any} */ (myBaptism))),
+            /**
+             * Übernimmt einen lokalen Entwurf in das Tauf-Formular.
+             *
+             * @param {Record<string, unknown>} draft Gespeicherter Entwurf.
+             * @returns {void}
+             */
+            applyDraft: (draft) => {
+                const current = /** @type {{ data: () => Record<string, unknown> }} */ (
+                    /** @type {unknown} */ (myBaptism)
+                ).data()
+                const restored = formatBaptismForForm(
+                    /** @type {import('./Types/RiteTypes').BaptismFormData} */ (
+                        /** @type {unknown} */ ({ ...current, ...draft })
+                    ),
+                    pageProps.currentUser.data.name,
+                )
+                const form = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (myBaptism)
+                )
+                const source = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (restored)
+                )
+                Object.keys(restored).forEach((key) => {
+                    if (!['id', 'attachments'].includes(key)) form[key] = source[key]
+                })
+            },
+        })
+
+        return {
+            myBaptism: /** @type {any} */ (myBaptism),
+            ...autosave,
+        }
+    },
+    data() {
         return {
             myDatePickerConfig: {
                 locale: 'de',
@@ -537,15 +599,6 @@ export default {
                 ],
             },
             activeTab: 'home',
-            myBaptism: myBaptism,
-            autoSaveDraft,
-            autoSaveDraftHandled: !autoSaveDraft,
-            baseUpdatedAt,
-            autoSaveTimer: /** @type {number | null} */ (null),
-            autoSavePending: false,
-            autoSaveQueued: false,
-            autoSaveStatus: '',
-            hasUnsavedChanges: false,
         }
     },
     computed: {
@@ -577,9 +630,6 @@ export default {
         autoAttachments() {
             return /** @type {AutoAttachment[]} */ (/** @type {unknown} */ (this.attachments))
         },
-        autoSaveSnapshot() {
-            return JSON.stringify(this.prepareBaptismForm())
-        },
         hasRegistrationForm() {
             let found = false
             const attachments = /** @type {import('./Types/RiteTypes').RiteAttachment[]} */ (
@@ -591,145 +641,7 @@ export default {
             return found
         },
     },
-    watch: {
-        autoSaveSnapshot(snapshot) {
-            this.queueAutoSave(snapshot)
-        },
-    },
-    mounted() {
-        window.addEventListener('online', this.retryAutoSave)
-    },
-    beforeUnmount() {
-        window.removeEventListener('online', this.retryAutoSave)
-        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-        if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
-    },
     methods: {
-        /**
-         * Speichert einen Formular-Snapshot lokal als Entwurf.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        persistAutoSaveDraft(snapshot) {
-            const data = JSON.parse(snapshot)
-            saveRiteDraft('baptisms', this.myBaptism.id, data)
-            this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
-        },
-        /**
-         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        queueAutoSave(snapshot) {
-            if (!this.autoSaveDraftHandled) return
-            this.hasUnsavedChanges = true
-            this.persistAutoSaveDraft(snapshot)
-            if (!window.navigator.onLine) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert und werden bei Verbindung synchronisiert.'
-                return
-            }
-            this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-            this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
-        },
-        /**
-         * Synchronisiert einen Formular-Snapshot mit dem Server.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {Promise<void>}
-         */
-        async syncAutoSave(snapshot) {
-            if (this.autoSavePending) {
-                this.autoSaveQueued = true
-                return
-            }
-            this.autoSavePending = true
-            try {
-                const response = await window.axios.patch(
-                    window.route('baptisms.update', { modelId: this.myBaptism.id }),
-                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
-                    { timeout: 10000 },
-                )
-                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
-                if (clearRiteDraft('baptisms', this.myBaptism.id, snapshot)) {
-                    this.autoSaveDraft = null
-                    this.hasUnsavedChanges = false
-                    this.autoSaveStatus = 'Alle Änderungen gespeichert.'
-                }
-            } catch (error) {
-                this.autoSaveStatus = isRiteAutosaveConflict(error)
-                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
-                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                const requestError = /** @type {{ response?: unknown }} */ (error)
-                if (!requestError.response && window.navigator.onLine) {
-                    this.autoSaveTimer = window.setTimeout(
-                        () => this.syncAutoSave(this.autoSaveSnapshot),
-                        5000,
-                    )
-                }
-            } finally {
-                this.autoSavePending = false
-                if (this.autoSaveQueued) {
-                    this.autoSaveQueued = false
-                    this.syncAutoSave(this.autoSaveSnapshot)
-                }
-            }
-        },
-        /**
-         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
-         *
-         * @returns {void}
-         */
-        retryAutoSave() {
-            if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
-            this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
-        },
-        /**
-         * Stellt einen lokal gespeicherten Entwurf wieder her.
-         *
-         * @returns {void}
-         */
-        restoreAutoSaveDraft() {
-            if (!this.autoSaveDraft) return
-            this.autoSaveDraftHandled = true
-            const pageProps = /** @type {import('../Inputs/Types/PageTypes').PageProps} */ (
-                /** @type {unknown} */ (this.$page.props)
-            )
-            const restored = formatBaptismForForm(
-                { ...this.myBaptism.data(), ...this.autoSaveDraft.data },
-                pageProps.currentUser.data.name,
-            )
-            const form = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (this.myBaptism)
-            )
-            const source = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (restored)
-            )
-            Object.keys(restored).forEach((key) => {
-                if (!['id', 'attachments'].includes(key)) form[key] = source[key]
-            })
-            this.myBaptism.clearErrors()
-            this.autoSaveStatus = 'Entwurf wiederhergestellt.'
-        },
-        /**
-         * Verwirft einen lokal gespeicherten Entwurf.
-         *
-         * @returns {void}
-         */
-        discardAutoSaveDraft() {
-            if (this.autoSaveDraft) {
-                clearRiteDraft(
-                    'baptisms',
-                    this.myBaptism.id,
-                    JSON.stringify(this.autoSaveDraft.data),
-                )
-            }
-            this.autoSaveDraft = null
-            this.autoSaveDraftHandled = true
-        },
         prepChecks() {
             return (
                 this.myBaptism.first_contact_with &&
@@ -744,14 +656,11 @@ export default {
             )
         },
         prepareBaptismForm() {
-            const record = __.cloneDeep(this.myBaptism.data())
-            record.dob = formatDateValue(record.dob)
-            record.first_contact_on = formatDateValue(record.first_contact_on)
-            record.dimissorial_requested = formatDateValue(record.dimissorial_requested)
-            record.dimissorial_received = formatDateValue(record.dimissorial_received)
-            record.appointment = formatDateTimeValue(record.appointment)
-
-            return record
+            return prepareBaptismForm(
+                /** @type {{ data: () => import('./Types/RiteTypes').BaptismFormData }} */ (
+                    /** @type {unknown} */ (this.myBaptism)
+                ),
+            )
         },
         saveBaptism() {
             this.myBaptism

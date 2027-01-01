@@ -436,17 +436,11 @@
 </template>
 
 <script>
+import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import __ from 'lodash'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import {
-    buildRiteAutosavePayload,
-    clearRiteDraft,
-    getRiteDraft,
-    isRiteAutosaveConflict,
-    saveRiteDraft,
-    updateRiteBaseTimestamp,
-} from '../../helpers/riteAutoSave'
+import { useRiteAutosave } from '../../composables/useRiteAutosave'
 import Tab from '../../components/Ui/tabs/tab.vue'
 import Tabs from '../../components/Ui/tabs/tabs.vue'
 import TabHeaders from '../../components/Ui/tabs/tabHeaders.vue'
@@ -516,6 +510,39 @@ function formatWeddingForForm(wedding) {
     return formData
 }
 
+/**
+ * Bereitet die Trauung für die Übermittlung an den Server vor.
+ *
+ * @param {{ data: () => import('./Types/RiteTypes').WeddingFormData, service: { id: number } }} form Trauungsformular.
+ * @param {number} permissionState Gewählter Genehmigungsstatus.
+ * @returns {Record<string, unknown>} Speicherbare Formulardaten.
+ */
+function prepareWeddingForm(form, permissionState) {
+    const result = /** @type {Record<string, unknown>} */ (
+        /** @type {unknown} */ ({
+            ...__.cloneDeep(form.data()),
+            needs_permission: permissionState,
+            service: form.service.id,
+        })
+    )
+
+    ;[
+        'permission_requested',
+        'permission_received',
+        'spouse1_dimissorial_requested',
+        'spouse1_dimissorial_received',
+        'spouse2_dimissorial_requested',
+        'spouse2_dimissorial_received',
+        'spouse1_dob',
+        'spouse2_dob',
+    ].forEach((item) => {
+        result[item] = formatDateValue(result[item])
+    })
+    result['appointment'] = formatDateTimeValue(result['appointment'])
+
+    return result
+}
+
 export default {
     name: 'WeddingEditor',
     components: {
@@ -557,28 +584,70 @@ export default {
             default: () => [],
         },
     },
-    data() {
+    setup(props) {
         const weddingData = /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
-            /** @type {unknown} */ (this.wedding)
+            /** @type {unknown} */ (props.wedding)
         )
         const myWedding = useForm(formatWeddingForForm(weddingData))
-        const baseUpdatedAt =
-            typeof weddingData.updated_at === 'string' ? weddingData.updated_at : null
-        const autoSaveDraft =
-            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').WeddingFormData> | null} */ (
-                getRiteDraft('weddings', /** @type {string | number} */ (this.wedding['id']))
-            )
+        const permissionState = ref(myWedding.needs_permission || 0)
+        const autosave = useRiteAutosave({
+            rite: 'weddings',
+            updateRoute: 'weddings.update',
+            form: /** @type {import('../../composables/useRiteAutosave').RiteAutosaveOptions['form']} */ (
+                /** @type {unknown} */ (myWedding)
+            ),
+            initialUpdatedAt:
+                typeof weddingData.updated_at === 'string' ? weddingData.updated_at : null,
+            /**
+             * Liefert den aktuellen Formularstand für die Autosave-Überwachung.
+             *
+             * @returns {string} Serialisierte Formulardaten.
+             */
+            getSnapshot: () =>
+                JSON.stringify(
+                    prepareWeddingForm(
+                        /** @type {{ data: () => import('./Types/RiteTypes').WeddingFormData, service: { id: number } }} */ (
+                            /** @type {unknown} */ (myWedding)
+                        ),
+                        permissionState.value,
+                    ),
+                ),
+            /**
+             * Übernimmt einen lokalen Entwurf in das Trauungsformular.
+             *
+             * @param {Record<string, unknown>} draft Gespeicherter Entwurf.
+             * @returns {void}
+             */
+            applyDraft: (draft) => {
+                const current = /** @type {{ data: () => Record<string, unknown> }} */ (
+                    /** @type {unknown} */ (myWedding)
+                ).data()
+                const restored = formatWeddingForForm(
+                    /** @type {import('./Types/RiteTypes').WeddingFormData} */ (
+                        /** @type {unknown} */ ({ ...current, ...draft })
+                    ),
+                )
+                const form = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (myWedding)
+                )
+                const source = /** @type {Record<string, unknown>} */ (
+                    /** @type {unknown} */ (restored)
+                )
+                Object.keys(restored).forEach((key) => {
+                    if (!['id', 'attachments'].includes(key)) form[key] = source[key]
+                })
+                permissionState.value = restored.needs_permission || 0
+            },
+        })
 
         return {
-            myWedding: myWedding,
-            autoSaveDraft,
-            autoSaveDraftHandled: !autoSaveDraft,
-            baseUpdatedAt,
-            autoSaveTimer: /** @type {number | null} */ (null),
-            autoSavePending: false,
-            autoSaveQueued: false,
-            autoSaveStatus: '',
-            hasUnsavedChanges: false,
+            myWedding: /** @type {any} */ (myWedding),
+            permissionState,
+            ...autosave,
+        }
+    },
+    data() {
+        return {
             activeTab: this.tab || 'home',
             myDateTimePickerConfig: {
                 locale: 'de',
@@ -586,7 +655,6 @@ export default {
                 showClear: true,
                 sideBySide: true,
             },
-            permissionState: myWedding.needs_permission || 0,
             permissionItems: [
                 {
                     id: 0,
@@ -628,9 +696,6 @@ export default {
                 /** @type {unknown} */ (this.wedding['service'])
             )
         },
-        autoSaveSnapshot() {
-            return JSON.stringify(this.prepareWeddingForm())
-        },
         /**
          * Ermöglicht den dynamischen Zugriff auf die Felder der Ehepartner:innen.
          *
@@ -663,143 +728,7 @@ export default {
             return found
         },
     },
-    watch: {
-        autoSaveSnapshot(snapshot) {
-            this.queueAutoSave(snapshot)
-        },
-    },
-    mounted() {
-        window.addEventListener('online', this.retryAutoSave)
-    },
-    beforeUnmount() {
-        window.removeEventListener('online', this.retryAutoSave)
-        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-        if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
-    },
     methods: {
-        /**
-         * Speichert einen Formular-Snapshot lokal als Entwurf.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        persistAutoSaveDraft(snapshot) {
-            const data = JSON.parse(snapshot)
-            saveRiteDraft('weddings', this.myWedding.id, data)
-            this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
-        },
-        /**
-         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        queueAutoSave(snapshot) {
-            if (!this.autoSaveDraftHandled) return
-            this.hasUnsavedChanges = true
-            this.persistAutoSaveDraft(snapshot)
-            if (!window.navigator.onLine) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert und werden bei Verbindung synchronisiert.'
-                return
-            }
-            this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-            this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
-        },
-        /**
-         * Synchronisiert einen Formular-Snapshot mit dem Server.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {Promise<void>}
-         */
-        async syncAutoSave(snapshot) {
-            if (this.autoSavePending) {
-                this.autoSaveQueued = true
-                return
-            }
-            this.autoSavePending = true
-            try {
-                const response = await window.axios.patch(
-                    window.route('weddings.update', { modelId: this.myWedding.id }),
-                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
-                    { timeout: 10000 },
-                )
-                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
-                if (clearRiteDraft('weddings', this.myWedding.id, snapshot)) {
-                    this.autoSaveDraft = null
-                    this.hasUnsavedChanges = false
-                    this.autoSaveStatus = 'Alle Änderungen gespeichert.'
-                }
-            } catch (error) {
-                this.autoSaveStatus = isRiteAutosaveConflict(error)
-                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
-                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                const requestError = /** @type {{ response?: unknown }} */ (error)
-                if (!requestError.response && window.navigator.onLine) {
-                    this.autoSaveTimer = window.setTimeout(
-                        () => this.syncAutoSave(this.autoSaveSnapshot),
-                        5000,
-                    )
-                }
-            } finally {
-                this.autoSavePending = false
-                if (this.autoSaveQueued) {
-                    this.autoSaveQueued = false
-                    this.syncAutoSave(this.autoSaveSnapshot)
-                }
-            }
-        },
-        /**
-         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
-         *
-         * @returns {void}
-         */
-        retryAutoSave() {
-            if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
-            this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
-        },
-        /**
-         * Stellt einen lokal gespeicherten Entwurf wieder her.
-         *
-         * @returns {void}
-         */
-        restoreAutoSaveDraft() {
-            if (!this.autoSaveDraft) return
-            this.autoSaveDraftHandled = true
-            const restored = formatWeddingForForm({
-                ...this.myWedding.data(),
-                ...this.autoSaveDraft.data,
-            })
-            const form = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (this.myWedding)
-            )
-            const source = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (restored)
-            )
-            Object.keys(restored).forEach((key) => {
-                if (!['id', 'attachments'].includes(key)) form[key] = source[key]
-            })
-            this.permissionState = restored.needs_permission || 0
-            this.myWedding.clearErrors()
-            this.autoSaveStatus = 'Entwurf wiederhergestellt.'
-        },
-        /**
-         * Verwirft einen lokal gespeicherten Entwurf.
-         *
-         * @returns {void}
-         */
-        discardAutoSaveDraft() {
-            if (this.autoSaveDraft) {
-                clearRiteDraft(
-                    'weddings',
-                    this.myWedding.id,
-                    JSON.stringify(this.autoSaveDraft.data),
-                )
-            }
-            this.autoSaveDraft = null
-            this.autoSaveDraftHandled = true
-        },
         prepChecks() {
             return (
                 this.myWedding.appointment &&
@@ -869,29 +798,12 @@ export default {
          * @returns {Record<string, unknown>} Speicherbare Formulardaten.
          */
         prepareWeddingForm() {
-            const result = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ ({
-                    ...__.cloneDeep(this.myWedding.data()),
-                    needs_permission: this.permissionState,
-                    service: this.myWedding.service.id,
-                })
+            return prepareWeddingForm(
+                /** @type {{ data: () => import('./Types/RiteTypes').WeddingFormData, service: { id: number } }} */ (
+                    /** @type {unknown} */ (this.myWedding)
+                ),
+                this.permissionState,
             )
-
-            ;[
-                'permission_requested',
-                'permission_received',
-                'spouse1_dimissorial_requested',
-                'spouse1_dimissorial_received',
-                'spouse2_dimissorial_requested',
-                'spouse2_dimissorial_received',
-                'spouse1_dob',
-                'spouse2_dob',
-            ].forEach((item) => {
-                result[item] = formatDateValue(result[item])
-            })
-            result['appointment'] = formatDateTimeValue(result['appointment'])
-
-            return result
         },
         saveWedding() {
             this.myWedding

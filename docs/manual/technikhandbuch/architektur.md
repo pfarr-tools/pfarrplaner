@@ -678,13 +678,16 @@ Für die autorisierte Kalendereintrags-API existiert mit
 `resources/js/helpers/calendarEntriesApi.js` ein schlanker Client, der Filter
 kompakt serialisiert und die Antwortliste liefert. Die Kasualieneditoren
 verwenden die gemeinsamen Bausteine `helpers/riteAutoSave.js`,
-`components/RiteEditors/AutoSaveNotice.vue` und die Dimissoriale-Teilkomponente
-für Offline-Entwürfe, Wiederherstellung, Konflikt-/Fehleranzeige und
-Berechtigungsprüfungen. Autosaves senden den bekannten Serverstand als
-`_base_updated_at`; der generische CRUD-Updatepfad antwortet bei einem
-zwischenzeitlichen Fremd-Update mit HTTP 409 und `conflict: true`, ohne den
-lokalen Entwurf zu verlieren. Vitest- und Feature-Tests decken Draft-Logik,
-Editor-Integration und Konfliktfälle ab.
+`composables/useRiteAutosave.js`, `components/RiteEditors/AutoSaveNotice.vue`
+und die Dimissoriale-Teilkomponente für Offline-Entwürfe, Wiederherstellung,
+Konflikt-/Fehleranzeige und Berechtigungsprüfungen. Der Composable übernimmt
+die duplizierte Autosave-, Timer-, Online-/Offline- und Konfliktlogik der drei
+Editoren; die Editoren stellen ihm nur Formularstand und Entwurfsübernahme
+bereit. Autosaves senden den bekannten Serverstand als `_base_updated_at`; der
+generische CRUD-Updatepfad antwortet bei einem zwischenzeitlichen Fremd-Update
+mit HTTP 409 und `conflict: true`, ohne den lokalen Entwurf zu verlieren.
+Vitest- und Feature-Tests decken Draft-Logik, Editor-Integration und
+Konfliktfälle ab.
 
 ## Publikationsschicht
 

@@ -845,14 +845,7 @@
 import { useForm } from '@inertiajs/vue3'
 import { markRaw } from 'vue'
 import AutoSaveNotice from '../../components/RiteEditors/AutoSaveNotice.vue'
-import {
-    buildRiteAutosavePayload,
-    clearRiteDraft,
-    getRiteDraft,
-    isRiteAutosaveConflict,
-    saveRiteDraft,
-    updateRiteBaseTimestamp,
-} from '../../helpers/riteAutoSave'
+import { useRiteAutosave } from '../../composables/useRiteAutosave'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -937,6 +930,55 @@ function formatFuneralForForm(funeral) {
     return formData
 }
 
+/**
+ * Bereitet die Beerdigung für die Übermittlung an den Server vor.
+ *
+ * @param {{ data: () => import('./Types/RiteTypes').FuneralFormData }} form Beerdigungsformular.
+ * @returns {Record<string, unknown>} Speicherbare Formulardaten.
+ */
+function prepareFuneralForm(form) {
+    const record = /** @type {Record<string, unknown>} */ (
+        /** @type {unknown} */ (__.cloneDeep(form.data()))
+    )
+
+    ;[
+        'dob',
+        'dod',
+        'announcement',
+        'wake',
+        'dimissorial_requested',
+        'dimissorial_received',
+        'baptism_date',
+        'confirmation_date',
+        'wedding_date',
+        'dod_spouse',
+    ].forEach((key) => {
+        record[key] = formatDateValue(record[key])
+    })
+    record['appointment'] = formatDateTimeValue(record['appointment'])
+
+    return record
+}
+
+/**
+ * Übernimmt Beerdigungsdaten in Formular und Lebenslauf-Editor.
+ *
+ * @param {import('./Types/RiteTypes').FuneralFormData & { clearErrors: () => void }} form Beerdigungsformular.
+ * @param {Editor} editor Lebenslauf-Editor.
+ * @param {import('./Types/RiteTypes').FuneralFormData} source Zu übernehmende Daten.
+ * @returns {void}
+ */
+function applyFuneralFormData(form, editor, source) {
+    const restored = formatFuneralForForm(source)
+    const target = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (form))
+    const values = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (restored))
+    Object.keys(restored).forEach((key) => {
+        target[key] = values[key]
+    })
+    form.clearErrors()
+    editor.commands.setContent(form.life || '')
+}
+
 export default {
     name: 'FuneralEditor',
     components: {
@@ -979,28 +1021,74 @@ export default {
             default: '',
         },
     },
+    setup(props) {
+        const funeralData = /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+            /** @type {unknown} */ (props.funeral)
+        )
+        const myFuneral = useForm(formatFuneralForForm(funeralData))
+        const editorText = markRaw(
+            new Editor({
+                content: myFuneral.life || '',
+                extensions: [
+                    StarterKit,
+                    Underline,
+                    Placeholder.configure({
+                        placeholder:
+                            'Hier kannst du einen Textentwurf für den Lebenslauf schreiben...',
+                    }),
+                ],
+                /**
+                 * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
+                 */
+                onUpdate: ({ editor }) => {
+                    myFuneral.life = editor.getHTML()
+                },
+            }),
+        )
+        const autosave = useRiteAutosave({
+            rite: 'funerals',
+            updateRoute: 'funerals.update',
+            form: /** @type {import('../../composables/useRiteAutosave').RiteAutosaveOptions['form']} */ (
+                /** @type {unknown} */ (myFuneral)
+            ),
+            initialUpdatedAt:
+                typeof funeralData.updated_at === 'string' ? funeralData.updated_at : null,
+            /**
+             * Liefert den aktuellen Formularstand für die Autosave-Überwachung.
+             *
+             * @returns {string} Serialisierte Formulardaten.
+             */
+            getSnapshot: () => JSON.stringify(prepareFuneralForm(myFuneral)),
+            /**
+             * Übernimmt einen lokalen Entwurf in das Beerdigungsformular.
+             *
+             * @param {Record<string, unknown>} draft Gespeicherter Entwurf.
+             * @returns {void}
+             */
+            applyDraft: (draft) => {
+                applyFuneralFormData(
+                    myFuneral,
+                    editorText,
+                    /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
+                        /** @type {unknown} */ (draft)
+                    ),
+                )
+            },
+        })
+
+        return {
+            myFuneral: /** @type {any} */ (myFuneral),
+            editorText,
+            ...autosave,
+        }
+    },
     data() {
         const self =
             /** @type {{ getLocalStorage: () => { funerals: Record<string, unknown> } }} */ (
                 /** @type {unknown} */ (this)
             )
-        const myFuneral = useForm(
-            formatFuneralForForm(
-                /** @type {import('./Types/RiteTypes').FuneralFormData} */ (
-                    /** @type {unknown} */ (this.funeral)
-                ),
-            ),
-        )
-
-        const baseUpdatedAt =
-            typeof this.funeral['updated_at'] === 'string' ? this.funeral['updated_at'] : null
-
         const ls = self.getLocalStorage()
         const inLocalStorage = undefined !== ls.funerals[this.funeral.id]
-        const autoSaveDraft =
-            /** @type {import('./Types/RiteTypes').RiteDraft<import('./Types/RiteTypes').FuneralFormData> | null} */ (
-                getRiteDraft('funerals', this.funeral.id)
-            )
 
         return {
             funeralDataset: {
@@ -1025,43 +1113,12 @@ export default {
                 showClear: true,
             },
             showStoryEditor: false,
-            myFuneral: myFuneral,
             copied: 0,
             appointmentPlaceCopied: 0,
-            editorText: markRaw(
-                new Editor({
-                    content: myFuneral.life || '',
-                    extensions: [
-                        StarterKit,
-                        Underline,
-                        Placeholder.configure({
-                            placeholder:
-                                'Hier kannst du einen Textentwurf für den Lebenslauf schreiben...',
-                        }),
-                    ],
-                    /**
-                     * Wird beim Aktualisieren des Editors aufgerufen und übernimmt den geänderten Text.
-                     */
-                    onUpdate: ({ editor }) => {
-                        myFuneral.life = editor.getHTML()
-                    },
-                }),
-            ),
             inLocalStorage,
-            autoSaveDraft,
-            autoSaveDraftHandled: !autoSaveDraft,
-            baseUpdatedAt,
-            autoSaveTimer: /** @type {number | null} */ (null),
-            autoSavePending: false,
-            autoSaveQueued: false,
-            autoSaveStatus: '',
-            hasUnsavedChanges: false,
         }
     },
     computed: {
-        autoSaveSnapshot() {
-            return JSON.stringify(this.prepareFuneralForm())
-        },
         /**
          * Liefert die Beschriftungen aus den Inertia-Seiten-Props.
          *
@@ -1136,21 +1193,12 @@ export default {
             return sources
         },
     },
-    watch: {
-        autoSaveSnapshot(snapshot) {
-            this.queueAutoSave(snapshot)
-        },
-    },
     mounted() {
         this.formKey++
         this.$forceUpdate()
-        window.addEventListener('online', this.retryAutoSave)
     },
     beforeUnmount() {
         this.editorText.destroy()
-        window.removeEventListener('online', this.retryAutoSave)
-        if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-        if (this.hasUnsavedChanges) this.persistAutoSaveDraft(this.autoSaveSnapshot)
     },
     methods: {
         /**
@@ -1163,115 +1211,6 @@ export default {
                 /** @type {unknown} */ (this.$refs['funeralImport'])
             )
             input.click()
-        },
-        /**
-         * Speichert einen Formular-Snapshot lokal als Entwurf.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        persistAutoSaveDraft(snapshot) {
-            const data = JSON.parse(snapshot)
-            saveRiteDraft('funerals', this.myFuneral.id, data)
-            this.autoSaveDraft = { data, updatedAt: new Date().toISOString() }
-        },
-        /**
-         * Veranlasst das entprellte Speichern eines Formular-Snapshots.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {void}
-         */
-        queueAutoSave(snapshot) {
-            if (!this.autoSaveDraftHandled) return
-            this.hasUnsavedChanges = true
-            this.persistAutoSaveDraft(snapshot)
-            if (!window.navigator.onLine) {
-                this.autoSaveStatus =
-                    'Änderungen sind auf diesem Gerät gesichert und werden bei Verbindung synchronisiert.'
-                return
-            }
-            this.autoSaveStatus = 'Änderungen werden gespeichert …'
-            if (this.autoSaveTimer !== null) window.clearTimeout(this.autoSaveTimer)
-            this.autoSaveTimer = window.setTimeout(() => this.syncAutoSave(snapshot), 1000)
-        },
-        /**
-         * Synchronisiert einen Formular-Snapshot mit dem Server.
-         *
-         * @param {string} snapshot Serialisierte Formulardaten.
-         * @returns {Promise<void>}
-         */
-        async syncAutoSave(snapshot) {
-            if (this.autoSavePending) {
-                this.autoSaveQueued = true
-                return
-            }
-            this.autoSavePending = true
-            try {
-                const response = await window.axios.patch(
-                    window.route('funerals.update', { modelId: this.myFuneral.id }),
-                    buildRiteAutosavePayload(snapshot, this.baseUpdatedAt),
-                    { timeout: 10000 },
-                )
-                this.baseUpdatedAt = updateRiteBaseTimestamp(response, this.baseUpdatedAt)
-                if (clearRiteDraft('funerals', this.myFuneral.id, snapshot)) {
-                    this.autoSaveDraft = null
-                    this.hasUnsavedChanges = false
-                    this.autoSaveStatus = 'Alle Änderungen gespeichert.'
-                }
-            } catch (error) {
-                this.autoSaveStatus = isRiteAutosaveConflict(error)
-                    ? 'Konflikt: Der Datensatz wurde zwischenzeitlich geändert. Der lokale Entwurf bleibt erhalten.'
-                    : 'Änderungen sind auf diesem Gerät gesichert; Synchronisierung fehlgeschlagen.'
-                const requestError = /** @type {{ response?: unknown }} */ (error)
-                if (!requestError.response && window.navigator.onLine) {
-                    this.autoSaveTimer = window.setTimeout(
-                        () => this.syncAutoSave(this.autoSaveSnapshot),
-                        5000,
-                    )
-                }
-            } finally {
-                this.autoSavePending = false
-                if (this.autoSaveQueued) {
-                    this.autoSaveQueued = false
-                    this.syncAutoSave(this.autoSaveSnapshot)
-                }
-            }
-        },
-        /**
-         * Versucht einen lokalen Entwurf erneut zu synchronisieren.
-         *
-         * @returns {void}
-         */
-        retryAutoSave() {
-            if (!this.autoSaveDraftHandled || !this.autoSaveDraft) return
-            this.syncAutoSave(JSON.stringify(this.autoSaveDraft.data))
-        },
-        /**
-         * Stellt einen lokal gespeicherten Entwurf wieder her.
-         *
-         * @returns {void}
-         */
-        restoreAutoSaveDraft() {
-            if (!this.autoSaveDraft) return
-            this.autoSaveDraftHandled = true
-            this.applyFormData(this.autoSaveDraft.data)
-            this.autoSaveStatus = 'Entwurf wiederhergestellt.'
-        },
-        /**
-         * Verwirft einen lokal gespeicherten Entwurf.
-         *
-         * @returns {void}
-         */
-        discardAutoSaveDraft() {
-            if (this.autoSaveDraft) {
-                clearRiteDraft(
-                    'funerals',
-                    this.myFuneral.id,
-                    JSON.stringify(this.autoSaveDraft.data),
-                )
-            }
-            this.autoSaveDraft = null
-            this.autoSaveDraftHandled = true
         },
         /**
          * Importiert einen zuvor heruntergeladenen Datenpaket.
@@ -1348,27 +1287,11 @@ export default {
          * @returns {Record<string, unknown>} Speicherbare Formulardaten.
          */
         prepareFuneralForm() {
-            const record = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (__.cloneDeep(this.myFuneral.data()))
+            return prepareFuneralForm(
+                /** @type {{ data: () => import('./Types/RiteTypes').FuneralFormData }} */ (
+                    /** @type {unknown} */ (this.myFuneral)
+                ),
             )
-
-            ;[
-                'dob',
-                'dod',
-                'announcement',
-                'wake',
-                'dimissorial_requested',
-                'dimissorial_received',
-                'baptism_date',
-                'confirmation_date',
-                'wedding_date',
-                'dod_spouse',
-            ].forEach((key) => {
-                record[key] = formatDateValue(record[key])
-            })
-            record['appointment'] = formatDateTimeValue(record['appointment'])
-
-            return record
         },
         saveFuneral() {
             this.myFuneral
@@ -1490,18 +1413,13 @@ export default {
          * @returns {void}
          */
         applyFormData(source) {
-            const restored = formatFuneralForForm(source)
-            const form = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (this.myFuneral)
+            applyFuneralFormData(
+                /** @type {import('./Types/RiteTypes').FuneralFormData & { clearErrors: () => void }} */ (
+                    /** @type {unknown} */ (this.myFuneral)
+                ),
+                this.editorText,
+                source,
             )
-            const values = /** @type {Record<string, unknown>} */ (
-                /** @type {unknown} */ (restored)
-            )
-            Object.keys(restored).forEach((key) => {
-                form[key] = values[key]
-            })
-            this.myFuneral.clearErrors()
-            this.editorText.commands.setContent(this.myFuneral.life || '')
         },
         loadFromLocalStorage() {
             const ls = this.getLocalStorage()
