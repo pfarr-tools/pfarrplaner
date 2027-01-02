@@ -96,46 +96,83 @@ class CalendarEventQueryService
         ?int $limit = null,
         ?CarbonInterface $displayableAt = null,
         int $offset = 0,
+        bool $includeDefaultRelations = true,
     ): EloquentCollection {
         $this->projection->ensureProjected(['service']);
-        $entries = $this->queries->query($this->expandCityFilter($query), $context);
-        $orderedEntries = $descending ? $entries->reverse()->values() : $entries;
-        $serviceIds = $this->serviceIds($orderedEntries);
-        if ($serviceIds === []) {
+        if ($limit !== null && $limit <= 0) {
             return new EloquentCollection;
         }
-        $models = $this->loadServices($serviceIds, $relations, $displayableAt);
+        $expandedQuery = $this->expandCityFilter($query);
+        $needsPostFilter = $filter !== null || $displayableAt !== null;
         $result = [];
         $seen = 0;
-        $skippedKeys = [];
-        foreach ($orderedEntries as $entry) {
-            if ($entry->source_type !== 'service' || $entry->source_id === '') {
-                continue;
+        $dbOffset = $needsPostFilter ? 0 : max(0, $offset);
+        $requiredOffset = $needsPostFilter ? max(0, $offset) : 0;
+        $batchSize = $limit;
+        $processedKeys = [];
+
+        while (true) {
+            $entries = $this->queries->query(
+                $expandedQuery,
+                $context,
+                $batchSize,
+                $dbOffset,
+                $descending,
+            );
+            if ($entries->isEmpty()) {
+                break;
             }
-            $key = (string) $entry->source_id;
-            if (isset($result[$key]) || isset($skippedKeys[$key])) {
-                continue;
-            }
-            $service = $models->get($key);
-            if (! $service instanceof Service) {
-                continue;
-            }
-            if ($filter !== null && ! $filter($service)) {
-                continue;
-            }
-            if ($displayableAt !== null && ! $this->isDisplayable($service, $displayableAt)) {
-                continue;
-            }
-            if ($seen < max(0, $offset)) {
-                $seen++;
-                $skippedKeys[$key] = true;
+            $serviceIds = $this->serviceIds($entries);
+            if ($serviceIds === []) {
+                if ($batchSize === null || $entries->count() < $batchSize) {
+                    break;
+                }
+                $dbOffset += $entries->count();
 
                 continue;
             }
-            $result[$key] = $service;
+            $models = $this->loadServices(
+                $serviceIds,
+                $relations,
+                $displayableAt,
+                $includeDefaultRelations,
+            );
+            foreach ($entries as $entry) {
+                if ($entry->source_type !== 'service' || $entry->source_id === '') {
+                    continue;
+                }
+                $key = (string) $entry->source_id;
+                if (isset($processedKeys[$key])) {
+                    continue;
+                }
+                $processedKeys[$key] = true;
+                $service = $models->get($key);
+                if (! $service instanceof Service) {
+                    continue;
+                }
+                if ($filter !== null && ! $filter($service)) {
+                    continue;
+                }
+                if ($displayableAt !== null && ! $this->isDisplayable($service, $displayableAt)) {
+                    continue;
+                }
+                if ($seen < $requiredOffset) {
+                    $seen++;
+
+                    continue;
+                }
+                $result[$key] = $service;
+                if ($limit !== null && count($result) >= $limit) {
+                    break;
+                }
+            }
             if ($limit !== null && count($result) >= $limit) {
                 break;
             }
+            if ($batchSize === null || $entries->count() < $batchSize) {
+                break;
+            }
+            $dbOffset += $entries->count();
         }
 
         return new EloquentCollection(array_values($result));
@@ -358,20 +395,24 @@ class CalendarEventQueryService
         array $serviceIds,
         ?array $relations,
         ?CarbonInterface $displayableAt,
+        bool $includeDefaultRelations = true,
     ): EloquentCollection {
-        $loaded = array_values(array_unique(array_merge(
-            self::DEFAULT_SERVICE_RELATIONS,
-            $relations ?? [],
-        )));
+        $loaded = $includeDefaultRelations
+            ? array_values(array_unique(array_merge(
+                self::DEFAULT_SERVICE_RELATIONS,
+                $relations ?? [],
+            )))
+            : array_values(array_unique($relations ?? []));
         if ($displayableAt !== null) {
             $loaded[] = 'funerals';
             $loaded = array_values(array_unique($loaded));
         }
-        /** @var EloquentCollection<string, Service> $models */
-        $models = Service::query()
+        $query = Service::query()
             ->withoutGlobalScope(ServicesOnlyScope::class)
-            ->with($loaded)
-            ->whereIn('id', $serviceIds)
+            ->whereIn('id', $serviceIds);
+        $query = $includeDefaultRelations ? $query->with($loaded) : $query->withOnly($loaded);
+        /** @var EloquentCollection<string, Service> $models */
+        $models = $query
             ->get()
             ->keyBy(static function (Service $service): string {
                 $id = $service->getKey();

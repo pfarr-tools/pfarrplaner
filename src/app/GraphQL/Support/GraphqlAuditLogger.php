@@ -15,6 +15,9 @@ namespace App\GraphQL\Support;
 
 use App\GraphQL\Auth\GraphqlAuthContext;
 use App\Models\DocumentArtifact;
+use App\Models\GraphqlDocumentDownloadGrant;
+use App\Models\OAuthClient;
+use App\Models\Organization;
 use App\Services\SecurityEventLogger;
 
 /**
@@ -73,6 +76,30 @@ final class GraphqlAuditLogger
     }
 
     /**
+     * Protokolliert eine fehlgeschlagene OAuth-Client-Authentifizierung ohne Secrets.
+     */
+    public function oauthClientAuthenticationFailed(
+        ?string $clientId,
+        string $reason,
+        string $route,
+        int $status = 401,
+    ): void {
+        $this->logger->log(
+            SecurityEventLogger::EVENT_OAUTH_AUTHORIZATION_FAILED,
+            SecurityEventLogger::OUTCOME_FAILURE,
+            [
+                'client_ref' => is_string($clientId) && $clientId !== ''
+                    ? $this->logger->pseudonymousReference('client', $clientId)
+                    : null,
+                'mechanism' => SecurityEventLogger::MECHANISM_OAUTH,
+                'reason' => $reason,
+                'route' => $route,
+                'status' => $status,
+            ],
+        );
+    }
+
+    /**
      * Protokolliert die Ausgabe eines kurzlebigen Downloadlinks.
      */
     public function downloadIssued(GraphqlAuthContext $auth, DocumentArtifact $artifact): void
@@ -93,14 +120,17 @@ final class GraphqlAuditLogger
     /**
      * Protokolliert eine erfolgreiche Dateiauslieferung.
      */
-    public function downloadRedeemed(?GraphqlAuthContext $auth, DocumentArtifact $artifact): void
-    {
+    public function downloadRedeemed(
+        ?GraphqlAuthContext $auth,
+        DocumentArtifact $artifact,
+        ?GraphqlDocumentDownloadGrant $grant = null,
+    ): void {
         $this->logger->log(
             SecurityEventLogger::EVENT_GRAPHQL_DOWNLOAD_REDEEMED,
             SecurityEventLogger::OUTCOME_SUCCESS,
             [
-                'actor_ref' => $auth instanceof GraphqlAuthContext ? $this->actorReference($auth) : null,
-                'client_ref' => $auth instanceof GraphqlAuthContext ? $this->clientReference($auth) : null,
+                'actor_ref' => $this->downloadActorReference($auth, $grant),
+                'client_ref' => $this->downloadClientReference($auth, $grant),
                 'target_ref' => $this->logger->pseudonymousReference('artifact', $artifact->uuid),
                 'mechanism' => $auth instanceof GraphqlAuthContext
                     ? $this->mechanism($auth)
@@ -118,13 +148,14 @@ final class GraphqlAuditLogger
         ?DocumentArtifact $artifact,
         string $reason,
         int $status,
+        ?GraphqlDocumentDownloadGrant $grant = null,
     ): void {
         $this->logger->log(
             SecurityEventLogger::EVENT_GRAPHQL_DOWNLOAD_REJECTED,
             SecurityEventLogger::OUTCOME_BLOCKED,
             [
-                'actor_ref' => $auth instanceof GraphqlAuthContext ? $this->actorReference($auth) : null,
-                'client_ref' => $auth instanceof GraphqlAuthContext ? $this->clientReference($auth) : null,
+                'actor_ref' => $this->downloadActorReference($auth, $grant),
+                'client_ref' => $this->downloadClientReference($auth, $grant),
                 'target_ref' => $artifact instanceof DocumentArtifact
                     ? $this->logger->pseudonymousReference('artifact', $artifact->uuid)
                     : null,
@@ -134,6 +165,62 @@ final class GraphqlAuditLogger
                 'status' => $status,
             ],
         );
+    }
+
+    /**
+     * Ermittelt den pseudonymen Akteur aus Authentifizierung oder gespeicherter Grant-Zuordnung.
+     */
+    private function downloadActorReference(
+        ?GraphqlAuthContext $auth,
+        ?GraphqlDocumentDownloadGrant $grant,
+    ): ?string {
+        if ($auth instanceof GraphqlAuthContext) {
+            return $this->actorReference($auth);
+        }
+        if (! $grant instanceof GraphqlDocumentDownloadGrant) {
+            return null;
+        }
+        if ($grant->user_id !== null) {
+            return $this->logger->pseudonymousReference('actor', (string) $grant->user_id);
+        }
+        if ($grant->organization_id !== null) {
+            $organization = $grant->relationLoaded('organization')
+                ? $grant->getRelation('organization')
+                : Organization::query()->find($grant->organization_id);
+            if ($organization instanceof Organization) {
+                return $this->logger->pseudonymousReference('actor', 'organization:'.$organization->uuid);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ermittelt den pseudonymen Client aus Authentifizierung oder gespeicherter Grant-Zuordnung.
+     */
+    private function downloadClientReference(
+        ?GraphqlAuthContext $auth,
+        ?GraphqlDocumentDownloadGrant $grant,
+    ): ?string {
+        if ($auth instanceof GraphqlAuthContext) {
+            return $this->clientReference($auth);
+        }
+        if (! $grant instanceof GraphqlDocumentDownloadGrant) {
+            return null;
+        }
+        if ($grant->oauth_client_id !== null) {
+            $client = $grant->relationLoaded('client')
+                ? $grant->getRelation('client')
+                : OAuthClient::query()->find($grant->oauth_client_id);
+            if ($client instanceof OAuthClient) {
+                return $this->logger->pseudonymousReference('client', $client->client_id);
+            }
+        }
+        if ($grant->auth_token_type === 'personal_access' && $grant->auth_token_id !== null) {
+            return $this->logger->pseudonymousReference('personal_token', (string) $grant->auth_token_id);
+        }
+
+        return null;
     }
 
     /**

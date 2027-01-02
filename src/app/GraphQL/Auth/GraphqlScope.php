@@ -110,4 +110,27 @@ enum GraphqlScope: string
 
         return true;
     }
+
+    /**
+     * Prüft, ob gespeicherte Token-Fähigkeiten mindestens einen GraphQL-Lesescope enthalten.
+     *
+     * Solche Tokens sind ausschließlich für die externe GraphQL-API bestimmt und
+     * dürfen auf bestehenden API-, Extranet-, CalDAV- oder ICS-Pfaden nicht als
+     * allgemeine Zugangsdaten wirken.
+     *
+     * @param  mixed  $abilities  Gespeicherte Sanctum-Fähigkeiten.
+     */
+    public static function containsReadScope(mixed $abilities): bool
+    {
+        if (! is_array($abilities)) {
+            return false;
+        }
+        foreach ($abilities as $ability) {
+            if (is_string($ability) && self::tryFrom($ability) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

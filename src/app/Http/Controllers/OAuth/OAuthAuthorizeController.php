@@ -81,6 +81,7 @@ final class OAuthAuthorizeController extends Controller
         }
         $decision = $request->input('decision');
         if ($decision !== 'approve') {
+            $this->authorization->logAuthorizationDenied($validated, $user);
             $query = ['error' => OAuthError::ACCESS_DENIED];
             if ($validated->state !== null) {
                 $query['state'] = $validated->state;

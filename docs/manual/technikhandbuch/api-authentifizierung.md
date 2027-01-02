@@ -24,39 +24,47 @@ einmalig rotiert: Die Anwendung erzeugt ein persönliches Sanctum-Token namens
 `X-Rotated-Api-Token` im Klartext zurück. Der bisherige Bearer-Wert bleibt
 während der konfigurierten Gnadenfrist (`auth.api_token_rotation.grace_minutes`,
 Standard sieben Tage) weiterhin gültig und wird danach dauerhaft abgelehnt.
-Das rotierte Token oder ein im Tokenbereich (Profil unter **Sicherheit →
-Tokens verwalten**) erzeugtes Token funktioniert ab der Rotation sofort.
-Bereits gehashte Legacy-Werte werden ohne Kenntnis des Klartextwerts rotiert,
-weil die Anfrage den gesendeten Bearer-Wert mit dem gespeicherten SHA-256-Wert
-vergleicht.
+Das rotierte allgemeine Wildcard-Token funktioniert ab der Rotation sofort.
+Im Tokenbereich (Profil unter **Sicherheit → Tokens verwalten**) tragen neu
+erzeugte GraphQL-Lesetokens ausschließlich ausgewählte Lesescopes und werden
+auf den bestehenden API-, Extranet-, CalDAV- und ICS-Pfaden abgelehnt;
+allgemeine Wildcard-Tokens können dort nur ausdrücklich mit dem
+Verwendungszweck **Allgemeines API-Token (Wildcard)** angelegt werden. Bereits
+gehashte Legacy-Werte werden ohne Kenntnis des Klartextwerts
+rotiert, weil die Anfrage den gesendeten Bearer-Wert mit dem gespeicherten
+SHA-256-Wert vergleicht.
 
 Die Rotation ist über `auth.api_token_rotation.enabled` abschaltbar. Wird sie
 abgeschaltet, bleibt der Legacy-Guard unverändert aktiv; dies ist ausschließlich
 für ein kontrolliertes Übergangsfenster bei Problemen mit einzelnen Clients
 vorgesehen und keine dauerhafte Konfiguration. Für DAV-Clients, die keine
-Antwort-Header auslesen können, muss die Zugangsdaten vor Ablauf der
-Gnadenfrist im Tokenbereich manuell auf ein persönliches Sanctum-Token
-umgestellt werden.
+Antwort-Header auslesen können, muss vor Ablauf der Gnadenfrist ein allgemeines
+Wildcard-Token bereitstehen; ein ausschließlich für GraphQL bestimmtes
+Lesetoken mit ausgewählten Scopes ist für DAV nicht zulässig.
 
-Neue Tokens werden ausschließlich im Tokenbereich einmalig im Klartext
+Persönliche Tokens werden ausschließlich im Tokenbereich einmalig im Klartext
 ausgegeben und danach gehasht gespeichert. Der Tokenbereich ist über
 **Profil → Sicherheit → Tokens verwalten** unter `/user/tokens` erreichbar. Eine
 vorwärtsgerichtete Datenbankmigration hasht auch bisherige Klartextwerte, ohne
 den von Integrationen gesendeten Token zu ändern; bereits gehashte Werte bleiben
-unverändert. Persönliche Tokens lassen sich im Tokenbereich widerrufen. Der
+unverändert. Persönliche Tokens lassen sich im Tokenbereich widerrufen; das
+Löschen widerruft auch zugehörige Download-Grant-Zuordnungen. Der
 Kalenderfeed-Token ist auf den Feed beschränkt und wird von der allgemeinen
-JSON-API abgewiesen.
+JSON-API abgewiesen; persönliche GraphQL-Lesetokens werden auf allgemeinen
+API-/Extranet-/CalDAV-/ICS-Pfaden abgewiesen.
 
 ## CalDAV und iCalendar-Feeds
 
 CalDAV unter `/dav/` verwendet eine eigene HTTP-Basic-Anmeldung: Als
 Benutzername dient die E-Mail-Adresse eines offiziellen Kontos mit mindestens
-einer Kalenderverbindung, als Passwort ein persönliches Sanctum-Token oder ein
-im Übergangsfenster noch gültiger Legacy-API-Token. Kontopasswörter werden an
-der HTTP-Grenze mit HTTP 401 und einer `Basic`-Challenge abgelehnt. Reine
-Kalenderfeed-Tokens mit der Fähigkeit `calendar:feed` sind ausschließlich für
-die ICS-Feeds unter `/ical/...` bestimmt und werden an `/dav/` ebenfalls mit
-HTTP 401 abgelehnt. Die Prüfung erfolgt in `AuthenticateDavApiToken`.
+einer Kalenderverbindung, als Passwort ein allgemeines persönliches
+Sanctum-Token (Wildcard) oder ein im Übergangsfenster noch gültiger
+Legacy-API-Token. Kontopasswörter werden an der HTTP-Grenze mit HTTP 401 und
+einer `Basic`-Challenge abgelehnt. Reine Kalenderfeed-Tokens mit der Fähigkeit
+`calendar:feed` sind ausschließlich für die ICS-Feeds unter `/ical/...`
+bestimmt und werden an `/dav/` ebenfalls mit HTTP 401 abgelehnt; dasselbe gilt
+für persönliche GraphQL-Lesetokens. Die Prüfung erfolgt in
+`AuthenticateDavApiToken`.
 Fehlgeschlagene Versuche werden pro E-Mail/IP ratenbegrenzt, ohne
 Zugangsdaten oder Tokens zu protokollieren. Entfernte oder nicht offizielle
 Konten erhalten ebenso wenig DAV-Zugriff; die separate Kontosperre im
@@ -81,8 +89,8 @@ werden unterstützt; nicht unterstützte Schreibmethoden antworten mit HTTP 405.
 
 iCalendar-Abonnements und Exportlinks (`/ical/...`) bleiben getrennt von
 CalDAV: Dort steckt der persönliche Zugangsschlüssel im Link. Beide Wege
-akzeptieren keine abgelaufenen Legacy-Tokens; widerrufene persönliche Tokens
-sperren den Zugang sofort.
+akzeptieren keine abgelaufenen Legacy-Tokens und keine persönlichen
+GraphQL-Lesetokens; widerrufene Tokens sperren den Zugang sofort.
 
 ## Allgemeine Ratenbegrenzung
 
@@ -117,10 +125,21 @@ getrennt und akzeptiert ausschließlich Bearer-Tokens mit expliziten Lesescopes.
 Unterstützt werden Authorization Code mit PKCE für delegierte Zugriffe,
 Client Credentials für organisationsgebundene Dienstkonten und begrenzte
 persönliche Sanctum-Tokens. Wildcard-Tokens, Kalenderfeed-Tokens und der
-Legacy-`api_token` werden für GraphQL abgelehnt. Die Tokenendpunkte liegen
-stateless unter `/oauth/token`, `/oauth/revoke` und `/oauth/introspect`; die
-Zustimmungsseite unter `/oauth/authorize` nutzt die angemeldete Web-Sitzung.
-Details, Beispiele und Fehlercodes stehen im Kapitel
+Legacy-`api_token` werden für GraphQL abgelehnt. Persönliche
+GraphQL-Lesetokens werden demgegenüber auf bestehenden API-, Extranet-,
+CalDAV- und ICS-Pfaden abgelehnt; bestehende Wildcard- und Legacy-Tokens
+bleiben dort kompatibel. Die Tokenverwaltung verlangt mindestens einen
+Lesescope und erzeugt kein Wildcard-Token.
+Token-, Revoke- und Introspection-Endpunkte lesen Credentials und
+Tokenparameter ausschließlich aus Authorization-Header beziehungsweise
+Request-Body; Query-Parameter werden ignoriert und Mehrfachauthentifizierung
+sowie abweichende Client-Authentifizierungsmethoden werden abgelehnt.
+Code- und Refresh-Einlösung sind transaktional und locker abgesichert;
+Refresh-Reuse sowie Grant-Widerruf widerrufen die gesamte Access-/Refresh-
+Familie. Introspection meldet nur tatsächlich aktivierbare Tokens als aktiv.
+Die Tokenendpunkte liegen stateless unter `/oauth/token`, `/oauth/revoke` und
+`/oauth/introspect`; die Zustimmungsseite unter `/oauth/authorize` nutzt die
+angemeldete Web-Sitzung. Details, Beispiele und Fehlercodes stehen im Kapitel
 [Externe GraphQL-API v1](graphql-api.md) sowie in
 [ADR 009](adr/009-oauth-tokens-und-dateidownloads.md).
 
@@ -197,21 +216,24 @@ und TOTP-Ablauf wie ein per E-Mail versendeter Link.
 ## Empfehlung für Integrationen
 
 - Neue produktive Integrationen dürfen nicht von implizit öffentlichen Endpunkten ausgehen.
-- Neue externe Integrationen sollten ein persönliches Sanctum-Token im
-  Bearer-Header verwenden und nicht auf Cookie-Sitzungen vertrauen.
+- Neue GraphQL-Integrationen verwenden ein persönliches Token mit ausgewählten
+  Lesescopes oder einen OAuth-Client und senden es ausschließlich im
+  Bearer-Header, nie in Cookie-Sitzungen oder Query-Parametern.
 - Bestehende Clients mit `api_token` müssen nicht gleichzeitig umgestellt
   werden. Die Migration erhält den ursprünglichen Zugangswert. Beim ersten
-  Bearer-Header-Login wird automatisch ein persönliches Sanctum-Token erzeugt
-  und im Header `X-Rotated-Api-Token` geliefert; Clients sollten diesen Wert
-  übernehmen und für weitere Anfragen verwenden. Nach der Gnadenfrist wird der
-  alte Wert abgelehnt. Eine bewusste Rotation im Tokenbereich leert die alte
-  Zugangsdaten-Spalte sofort und gibt ein persönliches Sanctum-Token aus.
+  Bearer-Header-Login wird automatisch ein allgemeines persönliches
+  Wildcard-Token erzeugt und im Header `X-Rotated-Api-Token` geliefert; Clients
+  sollten diesen Wert übernehmen und für weitere Anfragen verwenden. Nach der
+  Gnadenfrist wird der alte Wert abgelehnt. Im Tokenbereich neu angelegte
+  Tokens tragen ausschließlich GraphQL-Lesescopes und sind für interne API-,
+  Extranet-, CalDAV- und ICS-Pfade nicht zulässig.
 - Ein Token im Query-String wird nicht akzeptiert; die Umstellung muss immer
   über den Bearer-Header erfolgen.
-- CalDAV-Clients verwenden HTTP Basic mit E-Mail-Adresse plus persönlichem
-  Sanctum-Token; iCalendar-Clients verwenden den einmalig erzeugten Feed-Link.
-  Vorgeschaltete Proxys müssen den `Authorization`-Header unverändert
-  weiterreichen und dürfen für `/dav/*` keine konkurrierende eigene
+- CalDAV-Clients verwenden HTTP Basic mit E-Mail-Adresse plus allgemeinem
+  persönlichen Wildcard-Token oder gültigem Legacy-Token; GraphQL-Lesetokens
+  werden abgelehnt. iCalendar-Clients verwenden den einmalig erzeugten
+  Feed-Link. Vorgeschaltete Proxys müssen den `Authorization`-Header
+  unverändert weiterreichen und dürfen für `/dav/*` keine konkurrierende eigene
   Basic-Authentifizierung erzwingen.
 - Vor dem Einsatz sind Route, Controller, erwartete Rechte und Datenumfang zu prüfen.
 - Für dokumentierte Schnittstellen sollte zusätzlich die generierte OpenAPI-Spezifikation bereitgestellt werden.

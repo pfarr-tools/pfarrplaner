@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property string $token_hash
+ * @property string|null $family_id
  * @property int $oauth_client_id
  * @property int|null $user_id
  * @property int|null $organization_id
@@ -40,6 +41,7 @@ class OAuthAccessToken extends Model
     /** @var list<string> */
     protected $fillable = [
         'token_hash',
+        'family_id',
         'oauth_client_id',
         'user_id',
         'organization_id',

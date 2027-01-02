@@ -46,9 +46,23 @@ final class GraphqlIntegrationsManagementFeatureTest extends TestCase
         $scoped = PersonalAccessToken::query()->where('tokenable_id', $user->id)->latest('id')->firstOrFail();
         self::assertSame(['calendars:read', 'documents:read'], $scoped->abilities);
 
-        $this->actingAs($user)->post(route('tokens.create'), ['title' => 'Legacy'])->assertOk();
-        $legacy = PersonalAccessToken::query()->where('tokenable_id', $user->id)->latest('id')->firstOrFail();
-        self::assertSame(['*'], $legacy->abilities);
+        $this->actingAs($user)->from(route('tokens.index'))
+            ->post(route('tokens.create'), ['title' => 'Leer'])
+            ->assertSessionHasErrors('scopes');
+        self::assertSame(1, PersonalAccessToken::query()->where('tokenable_id', $user->id)->count());
+
+        $this->actingAs($user)->post(route('tokens.create'), [
+            'title' => 'Allgemein',
+            'token_type' => 'general',
+        ])->assertOk();
+        $general = PersonalAccessToken::query()
+            ->where('tokenable_id', $user->id)
+            ->where('name', 'Allgemein')
+            ->firstOrFail();
+        self::assertSame(['*'], $general->abilities);
+
+        $legacyWildcard = $user->createToken('Legacy-Wildcard')->plainTextToken;
+        $this->graphqlRequest($legacyWildcard, '{ viewer { subjectType } }')->assertStatus(401);
 
         $new = $user->createToken('Scoped', [GraphqlScope::CALENDARS_READ->value]);
         $this->graphqlRequest($new->plainTextToken, '{ viewer { subjectType } }')->assertOk();

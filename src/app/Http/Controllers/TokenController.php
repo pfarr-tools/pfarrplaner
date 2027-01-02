@@ -32,11 +32,13 @@ namespace App\Http\Controllers;
 
 use App\GraphQL\Auth\GraphqlScope;
 use App\Models\People\User;
+use App\Services\DocumentDownloadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -80,23 +82,34 @@ class TokenController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         Gate::authorize('update', $user);
+        $requestedType = $request->input('token_type', 'graphql');
+        $tokenType = is_string($requestedType) && $requestedType === 'general' ? 'general' : 'graphql';
         /** @var array<string, mixed> $validated */
         $validated = $request->validate([
             'title' => 'required|string|max:191',
-            'scopes' => ['nullable', 'array'],
+            'token_type' => ['nullable', 'string', Rule::in(['graphql', 'general'])],
+            'scopes' => $tokenType === 'general' ? ['nullable', 'array'] : ['required', 'array', 'min:1'],
             'scopes.*' => ['string', Rule::in(GraphqlScope::values())],
         ]);
         $title = is_string($validated['title'] ?? null) ? $validated['title'] : '';
-        $scopes = [];
-        $rawScopes = $validated['scopes'] ?? [];
-        if (is_array($rawScopes)) {
-            foreach ($rawScopes as $scope) {
-                if (is_string($scope) && GraphqlScope::tryFrom($scope) !== null) {
-                    $scopes[] = $scope;
+        $abilities = ['*'];
+        if ($tokenType !== 'general') {
+            $scopes = [];
+            $rawScopes = $validated['scopes'];
+            if (is_array($rawScopes)) {
+                foreach ($rawScopes as $scope) {
+                    if (is_string($scope) && GraphqlScope::tryFrom($scope) !== null) {
+                        $scopes[] = $scope;
+                    }
                 }
             }
+            if ($scopes === []) {
+                throw ValidationException::withMessages([
+                    'scopes' => 'Mindestens ein Lesescope ist erforderlich.',
+                ]);
+            }
+            $abilities = array_values(array_unique($scopes));
         }
-        $abilities = $scopes !== [] ? $scopes : ['*'];
         $token = $user->createToken($title, $abilities);
         $tokens = $user->tokens;
         $availableScopes = GraphqlScope::descriptions();
@@ -116,7 +129,11 @@ class TokenController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         Gate::authorize('update', $user);
-        $user->tokens()->where('id', $token->id)->delete();
+        $tokenId = $token->getKey();
+        $user->tokens()->where('id', $tokenId)->delete();
+        if (is_int($tokenId) || is_string($tokenId)) {
+            app(DocumentDownloadService::class)->revokeForPersonalToken($tokenId);
+        }
 
         return redirect()->route('tokens.index');
     }

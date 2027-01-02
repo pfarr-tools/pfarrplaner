@@ -41,6 +41,7 @@ final class OAuthError extends RuntimeException
      * @param  int  $httpStatus  HTTP-Status der Antwort.
      * @param  string|null  $redirectUri  Validierte Redirect-URI bei Autorisierungsfehlern.
      * @param  string|null  $state  Unveränderter Client-State für Redirects.
+     * @param  string|null  $auditReason  Optionaler stabiler Auditgrund ohne Geheimnisse.
      */
     public function __construct(
         public readonly string $error,
@@ -48,6 +49,7 @@ final class OAuthError extends RuntimeException
         public readonly int $httpStatus = 400,
         public readonly ?string $redirectUri = null,
         public readonly ?string $state = null,
+        public readonly ?string $auditReason = null,
     ) {
         parent::__construct($description);
     }

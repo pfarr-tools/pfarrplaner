@@ -36,6 +36,7 @@ use App\Calendar\Contracts\SchoolHolidayProvider;
 use App\Calendar\Services\CalendarAccessService;
 use App\Calendar\Services\LocalSchoolHolidayProvider;
 use App\Exceptions\Handler;
+use App\GraphQL\Auth\GraphqlScope;
 use App\Http\Responses\Auth\PasskeyLoginResponse;
 use App\Models\People\User;
 use App\Seating\SeatingValidators;
@@ -62,6 +63,8 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use Laravel\Telescope\TelescopeServiceProvider;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -82,6 +85,21 @@ class AppServiceProvider extends ServiceProvider
         }
 
         MorphMap::register();
+
+        Sanctum::$accessTokenAuthenticationCallback = static function (mixed $accessToken, bool $isValid): bool {
+            if (! $isValid) {
+                return false;
+            }
+            if (! $accessToken instanceof PersonalAccessToken) {
+                return true;
+            }
+            $abilities = $accessToken->abilities;
+            if (GraphqlScope::containsReadScope($abilities)) {
+                return false;
+            }
+
+            return ! (is_array($abilities) && in_array('calendar:feed', $abilities, true));
+        };
 
         Passkeys::useUserModel(User::class);
         $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);

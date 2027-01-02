@@ -19,6 +19,7 @@ use App\Models\OAuthClient;
 use App\Models\OAuthRefreshToken;
 use App\Models\Organization;
 use App\Models\People\User;
+use App\Services\DocumentDownloadService;
 use App\Services\OrganizationAccessService;
 use App\Services\SecurityEventLogger;
 use Illuminate\Support\Facades\DB;
@@ -29,12 +30,14 @@ use Illuminate\Support\Facades\DB;
 final class OAuthTokenService
 {
     /**
-     * Erzeugt den Dienst mit Client-, Organisations- und Auditprüfung.
+     * Erzeugt den Dienst mit Client-, Organisations-, Token- und Auditprüfung.
      */
     public function __construct(
         private readonly OAuthClientService $clients,
         private readonly OrganizationAccessService $organizationAccess,
         private readonly SecurityEventLogger $audit,
+        private readonly GraphqlTokenAuthenticator $tokenAuthenticator,
+        private readonly DocumentDownloadService $downloads,
     ) {}
 
     /**
@@ -46,8 +49,9 @@ final class OAuthTokenService
         ?string $code,
         ?string $redirectUri,
         ?string $codeVerifier,
+        ?string $authMethod = null,
     ): OAuthTokenResponse {
-        $client = $this->authenticatedClient($clientId, $clientSecret);
+        $client = $this->authenticatedClient($clientId, $clientSecret, $authMethod);
         $this->requireGrant($client, OAuthClientService::GRANT_AUTHORIZATION_CODE);
         if ($code === null || $code === '' || $redirectUri === null || $redirectUri === '' || $codeVerifier === null) {
             throw new OAuthError(OAuthError::INVALID_REQUEST, 'Code, Redirect-URI und PKCE-Verifier sind erforderlich.');
@@ -55,45 +59,89 @@ final class OAuthTokenService
         if (preg_match('/^[A-Za-z0-9\-._~]{43,128}$/', $codeVerifier) !== 1) {
             throw new OAuthError(OAuthError::INVALID_GRANT, 'PKCE-Verifier ist ungültig.');
         }
-        $stored = OAuthAuthorizationCode::query()
-            ->where('code_hash', hash('sha256', $code))
-            ->first();
-        if (! $stored instanceof OAuthAuthorizationCode
-            || $stored->oauth_client_id !== $client->getKey()
-            || $stored->used_at !== null
-            || $stored->revoked_at !== null
-            || $stored->expires_at->isPast()) {
-            $this->logTokenFailure($client, 'invalid_code');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Autorisierungscode ist ungültig oder abgelaufen.');
-        }
-        if (! hash_equals($stored->redirect_uri, $redirectUri)) {
-            $this->logTokenFailure($client, 'redirect_uri_mismatch');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Redirect-URI stimmt nicht überein.');
-        }
-        $expectedChallenge = rtrim(
-            strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'),
-            '=',
-        );
-        if ($stored->code_challenge_method !== 'S256'
-            || ! hash_equals($stored->code_challenge, $expectedChallenge)) {
-            $this->logTokenFailure($client, 'pkce_verification_failed');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'PKCE-Prüfung fehlgeschlagen.');
-        }
-        $user = $stored->user;
-        if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
-            $this->logTokenFailure($client, 'account_unavailable');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Benutzerkonto ist nicht aktiv.');
-        }
-        $scopes = $this->validScopes($stored->scopes, $client->allowedScopes());
-        if ($scopes === []) {
-            throw new OAuthError(OAuthError::INVALID_SCOPE, 'Keine gültigen Scopes vorhanden.');
-        }
-        $response = DB::transaction(function () use ($stored, $client, $user, $scopes): OAuthTokenResponse {
+
+        /** @var array<string, mixed> $result */
+        $result = DB::transaction(function () use ($client, $code, $redirectUri, $codeVerifier): array {
+            $stored = OAuthAuthorizationCode::query()
+                ->where('code_hash', hash('sha256', $code))
+                ->with('user')
+                ->lockForUpdate()
+                ->first();
+            if (! $stored instanceof OAuthAuthorizationCode
+                || $stored->oauth_client_id !== $client->getKey()
+                || $stored->used_at !== null
+                || $stored->revoked_at !== null
+                || $stored->expires_at->isPast()) {
+                return ['failure' => [
+                    'reason' => 'invalid_code',
+                    'message' => 'Autorisierungscode ist ungültig oder abgelaufen.',
+                ]];
+            }
+            if (! hash_equals($stored->redirect_uri, $redirectUri)) {
+                return ['failure' => [
+                    'reason' => 'redirect_uri_mismatch',
+                    'message' => 'Redirect-URI stimmt nicht überein.',
+                ]];
+            }
+            $expectedChallenge = rtrim(
+                strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'),
+                '=',
+            );
+            if ($stored->code_challenge_method !== 'S256'
+                || ! hash_equals($stored->code_challenge, $expectedChallenge)) {
+                return ['failure' => [
+                    'reason' => 'pkce_verification_failed',
+                    'message' => 'PKCE-Prüfung fehlgeschlagen.',
+                ]];
+            }
+            $user = $stored->user;
+            if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
+                return ['failure' => [
+                    'reason' => 'account_unavailable',
+                    'message' => 'Benutzerkonto ist nicht aktiv.',
+                ]];
+            }
+            $scopes = $this->validScopes($stored->scopes, $client->allowedScopes());
+            if ($scopes === []) {
+                return ['invalid_scope' => true];
+            }
             $stored->forceFill(['used_at' => now()])->save();
 
-            return $this->issueTokens($client, $user, null, $scopes, true);
-        });
-        $this->logTokenIssuance($client, $user, null, $scopes, OAuthClientService::GRANT_AUTHORIZATION_CODE);
+            return [
+                'response' => $this->issueTokens($client, $user, null, $scopes, true),
+                'user' => $user,
+                'scopes' => $scopes,
+            ];
+        }, 5);
+
+        if (isset($result['invalid_scope']) && $result['invalid_scope'] === true) {
+            throw new OAuthError(OAuthError::INVALID_SCOPE, 'Keine gültigen Scopes vorhanden.');
+        }
+        $failure = $result['failure'] ?? null;
+        if (is_array($failure)) {
+            $reason = is_string($failure['reason'] ?? null) ? $failure['reason'] : 'invalid_code';
+            $message = is_string($failure['message'] ?? null)
+                ? $failure['message']
+                : 'Autorisierungscode ist ungültig oder abgelaufen.';
+            $this->logTokenFailure($client, $reason);
+            throw new OAuthError(OAuthError::INVALID_GRANT, $message);
+        }
+        $response = $result['response'] ?? null;
+        $user = $result['user'] ?? null;
+        $scopes = $result['scopes'] ?? null;
+        if (! $response instanceof OAuthTokenResponse
+            || ! $user instanceof User
+            || ! is_array($scopes)) {
+            throw new OAuthError(OAuthError::INVALID_GRANT, 'Autorisierungscode ist ungültig oder abgelaufen.');
+        }
+        /** @var list<string> $scopeList */
+        $scopeList = [];
+        foreach ($scopes as $scope) {
+            if (is_string($scope)) {
+                $scopeList[] = $scope;
+            }
+        }
+        $this->logTokenIssuance($client, $user, null, $scopeList, OAuthClientService::GRANT_AUTHORIZATION_CODE);
 
         return $response;
     }
@@ -105,8 +153,9 @@ final class OAuthTokenService
         ?string $clientId,
         ?string $clientSecret,
         ?string $scope,
+        ?string $authMethod = null,
     ): OAuthTokenResponse {
-        $client = $this->authenticatedClient($clientId, $clientSecret);
+        $client = $this->authenticatedClient($clientId, $clientSecret, $authMethod);
         $this->requireGrant($client, OAuthClientService::GRANT_CLIENT_CREDENTIALS);
         if ($client->organization_id === null) {
             throw new OAuthError(OAuthError::UNAUTHORIZED_CLIENT, 'Client ist an keine Organisation gebunden.');
@@ -134,48 +183,95 @@ final class OAuthTokenService
         ?string $clientSecret,
         ?string $refreshToken,
         ?string $scope,
+        ?string $authMethod = null,
     ): OAuthTokenResponse {
-        $client = $this->authenticatedClient($clientId, $clientSecret);
+        $client = $this->authenticatedClient($clientId, $clientSecret, $authMethod);
         $this->requireGrant($client, OAuthClientService::GRANT_REFRESH_TOKEN);
         if ($refreshToken === null || $refreshToken === '') {
             throw new OAuthError(OAuthError::INVALID_REQUEST, 'Refresh-Token ist erforderlich.');
         }
-        $stored = OAuthRefreshToken::query()
-            ->where('token_hash', hash('sha256', $refreshToken))
-            ->with('user')
-            ->first();
-        if (! $stored instanceof OAuthRefreshToken || $stored->oauth_client_id !== $client->getKey()) {
-            $this->logTokenFailure($client, 'refresh_token_invalid');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Refresh-Token ist ungültig.');
-        }
-        if ($stored->used_at !== null) {
-            $this->revokeRefreshFamily($stored->family_id);
-            $this->logTokenFailure($client, 'refresh_token_reuse');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Refresh-Token wurde bereits verwendet.');
-        }
-        if ($stored->revoked_at !== null || $stored->expires_at->isPast()) {
-            $this->logTokenFailure($client, 'refresh_token_expired');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Refresh-Token ist abgelaufen oder widerrufen.');
-        }
-        $user = $stored->user;
-        if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
-            $this->logTokenFailure($client, 'account_unavailable');
-            throw new OAuthError(OAuthError::INVALID_GRANT, 'Benutzerkonto ist nicht aktiv.');
-        }
-        $originalScopes = $this->validScopes($stored->scopes, $client->allowedScopes());
-        $scopes = $this->requestedScopes($scope, $originalScopes, $originalScopes);
-        if ($scopes === []) {
-            throw new OAuthError(OAuthError::INVALID_SCOPE, 'Angeforderter Scope ist nicht zulässig.');
-        }
-        $response = DB::transaction(function () use ($stored, $client, $user, $scopes): OAuthTokenResponse {
+
+        /** @var array<string, mixed> $result */
+        $result = DB::transaction(function () use ($client, $refreshToken, $scope): array {
+            $stored = OAuthRefreshToken::query()
+                ->where('token_hash', hash('sha256', $refreshToken))
+                ->where('oauth_client_id', $client->getKey())
+                ->with('user')
+                ->lockForUpdate()
+                ->first();
+            if (! $stored instanceof OAuthRefreshToken) {
+                return ['failure' => [
+                    'reason' => 'refresh_token_invalid',
+                    'message' => 'Refresh-Token ist ungültig.',
+                ]];
+            }
+            if ($stored->used_at !== null) {
+                $this->revokeFamily($stored->family_id);
+
+                return ['reuse' => true];
+            }
+            if ($stored->revoked_at !== null || $stored->expires_at->isPast()) {
+                return ['failure' => [
+                    'reason' => 'refresh_token_expired',
+                    'message' => 'Refresh-Token ist abgelaufen oder widerrufen.',
+                ]];
+            }
+            $user = $stored->user;
+            if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
+                return ['failure' => [
+                    'reason' => 'account_unavailable',
+                    'message' => 'Benutzerkonto ist nicht aktiv.',
+                ]];
+            }
+            $originalScopes = $this->validScopes($stored->scopes, $client->allowedScopes());
+            $scopes = $this->requestedScopes($scope, $originalScopes, $originalScopes);
+            if ($scopes === []) {
+                return ['invalid_scope' => true];
+            }
             $stored->forceFill([
                 'used_at' => now(),
                 'revoked_at' => now(),
             ])->save();
 
-            return $this->issueTokens($client, $user, null, $scopes, true, $stored->family_id);
-        });
-        $this->logTokenIssuance($client, $user, null, $scopes, OAuthClientService::GRANT_REFRESH_TOKEN);
+            return [
+                'response' => $this->issueTokens($client, $user, null, $scopes, true, $stored->family_id),
+                'user' => $user,
+                'scopes' => $scopes,
+            ];
+        }, 5);
+
+        if (isset($result['reuse']) && $result['reuse'] === true) {
+            $this->logTokenFailure($client, 'refresh_token_reuse');
+            throw new OAuthError(OAuthError::INVALID_GRANT, 'Refresh-Token wurde bereits verwendet.');
+        }
+        if (isset($result['invalid_scope']) && $result['invalid_scope'] === true) {
+            throw new OAuthError(OAuthError::INVALID_SCOPE, 'Angeforderter Scope ist nicht zulässig.');
+        }
+        $failure = $result['failure'] ?? null;
+        if (is_array($failure)) {
+            $reason = is_string($failure['reason'] ?? null) ? $failure['reason'] : 'refresh_token_invalid';
+            $message = is_string($failure['message'] ?? null)
+                ? $failure['message']
+                : 'Refresh-Token ist ungültig.';
+            $this->logTokenFailure($client, $reason);
+            throw new OAuthError(OAuthError::INVALID_GRANT, $message);
+        }
+        $response = $result['response'] ?? null;
+        $user = $result['user'] ?? null;
+        $scopes = $result['scopes'] ?? null;
+        if (! $response instanceof OAuthTokenResponse
+            || ! $user instanceof User
+            || ! is_array($scopes)) {
+            throw new OAuthError(OAuthError::INVALID_GRANT, 'Refresh-Token ist ungültig.');
+        }
+        /** @var list<string> $scopeList */
+        $scopeList = [];
+        foreach ($scopes as $scope) {
+            if (is_string($scope)) {
+                $scopeList[] = $scope;
+            }
+        }
+        $this->logTokenIssuance($client, $user, null, $scopeList, OAuthClientService::GRANT_REFRESH_TOKEN);
 
         return $response;
     }
@@ -188,8 +284,9 @@ final class OAuthTokenService
         ?string $clientSecret,
         ?string $token,
         ?string $tokenTypeHint = null,
+        ?string $authMethod = null,
     ): void {
-        $client = $this->authenticatedClient($clientId, $clientSecret);
+        $client = $this->authenticatedClient($clientId, $clientSecret, $authMethod);
         if ($token === null || $token === '') {
             return;
         }
@@ -202,6 +299,10 @@ final class OAuthTokenService
                 ->first();
             if ($access instanceof OAuthAccessToken && $access->revoked_at === null) {
                 $access->forceFill(['revoked_at' => now()])->save();
+                $accessId = $access->getKey();
+                if (is_int($accessId) || is_string($accessId)) {
+                    $this->downloads->revokeForOAuthAccessTokenIds([$accessId]);
+                }
                 $revoked = true;
             }
         }
@@ -211,7 +312,7 @@ final class OAuthTokenService
                 ->where('oauth_client_id', $client->getKey())
                 ->first();
             if ($refresh instanceof OAuthRefreshToken) {
-                $this->revokeRefreshFamily($refresh->family_id);
+                $this->revokeFamily($refresh->family_id);
                 $revoked = true;
             }
         }
@@ -236,8 +337,9 @@ final class OAuthTokenService
         ?string $clientId,
         ?string $clientSecret,
         ?string $token,
+        ?string $authMethod = null,
     ): array {
-        $client = $this->authenticatedClient($clientId, $clientSecret);
+        $client = $this->authenticatedClient($clientId, $clientSecret, $authMethod);
         $inactive = ['active' => false];
         if ($token === null || $token === '') {
             return $inactive;
@@ -246,38 +348,55 @@ final class OAuthTokenService
         $access = OAuthAccessToken::query()
             ->where('token_hash', $hash)
             ->where('oauth_client_id', $client->getKey())
-            ->with(['user', 'organization'])
+            ->with(['client', 'user', 'organization'])
             ->first();
-        if ($access instanceof OAuthAccessToken && $access->isUsable()) {
-            $subject = $access->user instanceof User
-                ? $this->keyString($access->user->getKey())
-                : ($access->organization instanceof Organization ? $access->organization->uuid : '');
+        if ($access instanceof OAuthAccessToken) {
+            $context = $this->tokenAuthenticator->resolveOAuthAccessToken($access);
+            if ($context instanceof GraphqlAuthContext) {
+                $subject = $context->user instanceof User
+                    ? $this->keyString($context->user->getKey())
+                    : ($context->organization instanceof Organization ? $context->organization->uuid : '');
 
-            return [
-                'active' => true,
-                'client_id' => $client->client_id,
-                'sub' => $subject,
-                'scope' => implode(' ', array_values(array_filter($access->scopes, 'is_string'))),
-                'token_type' => 'Bearer',
-                'exp' => $access->expires_at->timestamp,
-            ];
+                return [
+                    'active' => true,
+                    'client_id' => $client->client_id,
+                    'sub' => $subject,
+                    'scope' => implode(' ', $context->scopeStrings()),
+                    'token_type' => 'Bearer',
+                    'exp' => $access->expires_at->timestamp,
+                ];
+            }
         }
         $refresh = OAuthRefreshToken::query()
             ->where('token_hash', $hash)
             ->where('oauth_client_id', $client->getKey())
+            ->with(['client', 'user'])
             ->first();
         if ($refresh instanceof OAuthRefreshToken
             && $refresh->used_at === null
             && $refresh->revoked_at === null
             && $refresh->expires_at->isFuture()) {
-            return [
-                'active' => true,
-                'client_id' => $client->client_id,
-                'sub' => (string) $refresh->user_id,
-                'scope' => implode(' ', array_values(array_filter($refresh->scopes, 'is_string'))),
-                'token_type' => 'refresh_token',
-                'exp' => $refresh->expires_at->timestamp,
-            ];
+            $refreshClient = $refresh->client;
+            $user = $refresh->user;
+            $scopes = $refreshClient instanceof OAuthClient
+                ? $this->validScopes($refresh->scopes, $refreshClient->allowedScopes())
+                : [];
+            if ($refreshClient instanceof OAuthClient
+                && $refreshClient->isUsable()
+                && $refreshClient->getKey() === $client->getKey()
+                && $user instanceof User
+                && $user->isOfficialUser
+                && ! $user->isLocked
+                && $scopes !== []) {
+                return [
+                    'active' => true,
+                    'client_id' => $client->client_id,
+                    'sub' => $this->keyString($user->getKey()),
+                    'scope' => implode(' ', $scopes),
+                    'token_type' => 'refresh_token',
+                    'exp' => $refresh->expires_at->timestamp,
+                ];
+            }
         }
 
         return $inactive;
@@ -296,10 +415,14 @@ final class OAuthTokenService
         bool $withRefresh,
         ?string $familyId = null,
     ): OAuthTokenResponse {
+        $family = $familyId !== null && $familyId !== ''
+            ? $familyId
+            : bin2hex(random_bytes(16));
         $accessTtl = $this->ttlSeconds('oauth.access_token_ttl_seconds', 900);
         $rawAccess = 'pp_at_'.bin2hex(random_bytes(32));
         OAuthAccessToken::query()->create([
             'token_hash' => hash('sha256', $rawAccess),
+            'family_id' => $family,
             'oauth_client_id' => $client->getKey(),
             'user_id' => $user?->getKey(),
             'organization_id' => $organization?->getKey(),
@@ -312,7 +435,7 @@ final class OAuthTokenService
             $rawRefresh = 'pp_rt_'.bin2hex(random_bytes(32));
             OAuthRefreshToken::query()->create([
                 'token_hash' => hash('sha256', $rawRefresh),
-                'family_id' => $familyId ?? bin2hex(random_bytes(16)),
+                'family_id' => $family,
                 'oauth_client_id' => $client->getKey(),
                 'user_id' => $user->getKey(),
                 'scopes' => $scopes,
@@ -324,27 +447,46 @@ final class OAuthTokenService
     }
 
     /**
-     * Widerruft alle Refresh-Tokens einer Token-Familie.
+     * Widerruft alle Access- und Refresh-Tokens einer Token-Familie.
      */
-    private function revokeRefreshFamily(string $familyId): void
+    private function revokeFamily(string $familyId): void
     {
+        if ($familyId === '') {
+            return;
+        }
         $now = now();
+        $accessIds = [];
+        foreach (OAuthAccessToken::query()->where('family_id', $familyId)->pluck('id') as $accessId) {
+            if (is_int($accessId) || is_string($accessId)) {
+                $accessIds[] = $accessId;
+            }
+        }
+        OAuthAccessToken::query()
+            ->where('family_id', $familyId)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => $now]);
         OAuthRefreshToken::query()
             ->where('family_id', $familyId)
             ->whereNull('revoked_at')
             ->update(['revoked_at' => $now, 'used_at' => $now]);
+        if ($accessIds !== []) {
+            $this->downloads->revokeForOAuthAccessTokenIds($accessIds);
+        }
     }
 
     /**
      * Authentifiziert einen Client für einen Token-Endpunktaufruf.
      */
-    private function authenticatedClient(?string $clientId, ?string $clientSecret): OAuthClient
-    {
+    private function authenticatedClient(
+        ?string $clientId,
+        ?string $clientSecret,
+        ?string $authMethod = null,
+    ): OAuthClient {
         if ($clientId === null || $clientId === '') {
             throw new OAuthError(OAuthError::INVALID_REQUEST, 'client_id ist erforderlich.');
         }
 
-        return $this->clients->authenticateClient($clientId, $clientSecret);
+        return $this->clients->authenticateClient($clientId, $clientSecret, $authMethod);
     }
 
     /**
@@ -438,6 +580,7 @@ final class OAuthTokenService
         array $scopes,
         string $grantType,
     ): void {
+        unset($scopes);
         $actor = $user instanceof User
             ? $this->keyString($user->getKey())
             : ($organization instanceof Organization ? $organization->uuid : '');
@@ -472,7 +615,7 @@ final class OAuthTokenService
     }
 
     /**
-     * Widerruft ein dem Benutzer gehörendes OAuth-Zugriffstoken samt Refresh-Tokens des Clients.
+     * Widerruft ein dem Benutzer gehörendes OAuth-Zugriffstoken samt seiner gesamten Token-Familie.
      */
     public function revokeUserToken(User $user, OAuthAccessToken $token): void
     {
@@ -480,13 +623,34 @@ final class OAuthTokenService
         if ($tokenUserId === null || $this->keyString($tokenUserId) !== $this->keyString($user->getKey())) {
             throw new \InvalidArgumentException('Token gehört nicht zu diesem Benutzer.');
         }
-        $now = now();
-        $token->forceFill(['revoked_at' => $now])->save();
-        OAuthRefreshToken::query()
-            ->where('user_id', $user->getKey())
-            ->where('oauth_client_id', $token->oauth_client_id)
-            ->whereNull('revoked_at')
-            ->update(['revoked_at' => $now, 'used_at' => $now]);
+        $familyId = $token->family_id;
+        if (is_string($familyId) && $familyId !== '') {
+            $this->revokeFamily($familyId);
+        } else {
+            $now = now();
+            $accessIds = [];
+            foreach (OAuthAccessToken::query()
+                ->where('user_id', $user->getKey())
+                ->where('oauth_client_id', $token->oauth_client_id)
+                ->pluck('id') as $accessId) {
+                if (is_int($accessId) || is_string($accessId)) {
+                    $accessIds[] = $accessId;
+                }
+            }
+            OAuthAccessToken::query()
+                ->where('user_id', $user->getKey())
+                ->where('oauth_client_id', $token->oauth_client_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $now]);
+            OAuthRefreshToken::query()
+                ->where('user_id', $user->getKey())
+                ->where('oauth_client_id', $token->oauth_client_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $now, 'used_at' => $now]);
+            if ($accessIds !== []) {
+                $this->downloads->revokeForOAuthAccessTokenIds($accessIds);
+            }
+        }
         $client = OAuthClient::query()->find($token->oauth_client_id);
         $this->audit->log(
             SecurityEventLogger::EVENT_OAUTH_TOKEN_REVOKED,

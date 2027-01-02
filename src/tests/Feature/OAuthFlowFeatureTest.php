@@ -18,12 +18,16 @@ use App\GraphQL\Auth\GraphqlScope;
 use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Auth\OAuthError;
 use App\GraphQL\Support\GraphqlIdCodec;
+use App\Models\OAuthAccessToken;
 use App\Models\OAuthClient;
+use App\Models\OAuthRefreshToken;
 use App\Models\Organization;
 use App\Models\People\User;
 use App\Models\Places\City;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Tests\Support\GraphqlApiTestHelpers;
@@ -321,7 +325,9 @@ final class OAuthFlowFeatureTest extends TestCase
             'redirect_uri' => $redirectUri,
             'code_verifier' => $verifier,
         ])->assertOk();
+        $accessOne = $first->json('access_token');
         $refreshOne = $first->json('refresh_token');
+        self::assertIsString($accessOne);
         self::assertIsString($refreshOne);
 
         $this->flushHeaders();
@@ -350,19 +356,39 @@ final class OAuthFlowFeatureTest extends TestCase
             'refresh_token' => $refreshTwo,
         ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
 
-        $this->graphqlRequest($accessTwo, '{ apiVersion }')->assertOk();
-
-        $this->flushHeaders();
-        $this->postJson(route('oauth.revoke'), [
-            'client_id' => $client->client_id,
-            'token' => $accessTwo,
-        ])->assertOk();
+        $this->graphqlRequest($accessOne, '{ apiVersion }')->assertStatus(401);
         $this->graphqlRequest($accessTwo, '{ apiVersion }')->assertStatus(401);
-
         $this->flushHeaders();
         $this->postJson(route('oauth.introspect'), [
             'client_id' => $client->client_id,
             'token' => $accessTwo,
+        ])->assertOk()->assertJsonPath('active', false);
+
+        $freshVerifier = $this->verifier();
+        $freshCode = $this->approvedCode($user, $client, $redirectUri, $freshVerifier);
+        $this->flushHeaders();
+        $fresh = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $freshCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $freshVerifier,
+        ])->assertOk();
+        $freshAccess = $fresh->json('access_token');
+        self::assertIsString($freshAccess);
+        $this->graphqlRequest($freshAccess, '{ apiVersion }')->assertOk();
+
+        $this->flushHeaders();
+        $this->postJson(route('oauth.revoke'), [
+            'client_id' => $client->client_id,
+            'token' => $freshAccess,
+        ])->assertOk();
+        $this->graphqlRequest($freshAccess, '{ apiVersion }')->assertStatus(401);
+
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $freshAccess,
         ])->assertOk()->assertJsonPath('active', false);
     }
 
@@ -525,6 +551,390 @@ final class OAuthFlowFeatureTest extends TestCase
 
         $clients->deactivate($admin2, $client->refresh());
         $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+    }
+
+    public function test_authorization_code_expiry_redirect_mismatch_and_locked_user_are_rejected(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Code-Lifecycle',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+
+        $expiredVerifier = $this->verifier();
+        $expiredCode = $this->approvedCode($user, $client, $redirectUri, $expiredVerifier);
+        DB::table('oauth_authorization_codes')
+            ->where('code_hash', hash('sha256', $expiredCode))
+            ->update(['expires_at' => now()->subMinute()]);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $expiredCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $expiredVerifier,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+        $verifier = $this->verifier();
+        $code = $this->approvedCode($user, $client, $redirectUri, $verifier);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => 'https://client.example/other',
+            'code_verifier' => $verifier,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ])->assertOk();
+
+        $lockedVerifier = $this->verifier();
+        $lockedCode = $this->approvedCode($user, $client, $redirectUri, $lockedVerifier);
+        $user->forceFill(['is_locked' => true])->save();
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $lockedCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $lockedVerifier,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_introspection_reflects_locked_users_client_scopes_and_inactive_organizations(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Introspect-Client',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        $verifier = $this->verifier();
+        $code = $this->approvedCode($user, $client, $redirectUri, $verifier);
+        $this->flushHeaders();
+        $tokens = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ])->assertOk();
+        $accessToken = $tokens->json('access_token');
+        self::assertIsString($accessToken);
+
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+        ])->assertOk()->assertJsonPath('active', true);
+
+        $user->forceFill(['is_locked' => true])->save();
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+        ])->assertOk()->assertJsonPath('active', false);
+        $user->forceFill(['is_locked' => false])->save();
+
+        $client->forceFill(['scopes' => [GraphqlScope::SERVICES_READ->value]])->save();
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+        ])->assertOk()->assertJsonPath('active', false);
+
+        $city = City::factory()->createOne();
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation Introspect',
+            'legacy_city_id' => $city->id,
+        ]);
+        $registration = app(OAuthClientService::class)->registerOrganizationClient(
+            $admin,
+            $organization,
+            'Org-Introspect',
+            [GraphqlScope::CALENDARS_READ->value],
+        );
+        $secret = $registration->plainSecret;
+        self::assertIsString($secret);
+        $this->flushHeaders();
+        $orgTokens = $this->withHeaders([
+            'Authorization' => 'Basic '.base64_encode($registration->client->client_id.':'.$secret),
+        ])->postJson(route('oauth.token'), [
+            'grant_type' => 'client_credentials',
+            'scope' => 'calendars:read',
+        ])->assertOk();
+        $orgAccess = $orgTokens->json('access_token');
+        self::assertIsString($orgAccess);
+        $organization->forceFill(['valid_to' => now('Europe/Berlin')->subDay()->toDateString()])->save();
+        $this->graphqlRequest($orgAccess, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->withHeaders([
+            'Authorization' => 'Basic '.base64_encode($registration->client->client_id.':'.$secret),
+        ])->postJson(route('oauth.introspect'), ['token' => $orgAccess])
+            ->assertOk()->assertJsonPath('active', false);
+    }
+
+    public function test_client_authentication_methods_query_parameters_and_multiple_credentials_are_enforced(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $clients = app(OAuthClientService::class);
+
+        $public = $clients->registerUserClient(
+            $user,
+            'Public-Auth',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        $publicVerifier = $this->verifier();
+        $publicCode = $this->approvedCode($user, $public, $redirectUri, $publicVerifier);
+        $this->flushHeaders();
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($public->client_id.':secret')])
+            ->postJson(route('oauth.token'), [
+                'grant_type' => 'authorization_code',
+                'code' => $publicCode,
+                'redirect_uri' => $redirectUri,
+                'code_verifier' => $publicVerifier,
+            ])->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $public->client_id,
+            'client_secret' => 'secret',
+            'code' => $publicCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $publicVerifier,
+        ])->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+
+        $basicRegistration = $clients->registerUserClient(
+            $user,
+            'Basic-Auth',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+            OAuthClientService::AUTH_METHOD_BASIC,
+        );
+        $basic = $basicRegistration->client;
+        $basicSecret = $basicRegistration->plainSecret;
+        self::assertIsString($basicSecret);
+        $basicVerifier = $this->verifier();
+        $basicCode = $this->approvedCode($user, $basic, $redirectUri, $basicVerifier);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $basic->client_id,
+            'client_secret' => $basicSecret,
+            'code' => $basicCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $basicVerifier,
+        ])->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->flushHeaders();
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($basic->client_id.':'.$basicSecret)])
+            ->postJson(route('oauth.token'), [
+                'grant_type' => 'authorization_code',
+                'client_id' => $basic->client_id,
+                'code' => $basicCode,
+                'redirect_uri' => $redirectUri,
+                'code_verifier' => $basicVerifier,
+            ])->assertStatus(400)->assertJsonPath('error', 'invalid_request');
+
+        $postRegistration = $clients->registerUserClient(
+            $user,
+            'Post-Auth',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+            OAuthClientService::AUTH_METHOD_POST,
+        );
+        $post = $postRegistration->client;
+        $postSecret = $postRegistration->plainSecret;
+        self::assertIsString($postSecret);
+        $postVerifier = $this->verifier();
+        $postCode = $this->approvedCode($user, $post, $redirectUri, $postVerifier);
+        $this->flushHeaders();
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($post->client_id.':'.$postSecret)])
+            ->postJson(route('oauth.token'), [
+                'grant_type' => 'authorization_code',
+                'code' => $postCode,
+                'redirect_uri' => $redirectUri,
+                'code_verifier' => $postVerifier,
+            ])->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $post->client_id,
+            'client_secret' => $postSecret,
+            'code' => $postCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $postVerifier,
+        ])->assertOk();
+
+        $queryVerifier = $this->verifier();
+        $queryCode = $this->approvedCode($user, $public, $redirectUri, $queryVerifier);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => $public->client_id,
+            'code' => $queryCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $queryVerifier,
+        ]), [])->assertStatus(400)->assertJsonPath('error', 'invalid_request');
+        $this->flushHeaders();
+        $tokens = $this->postJson(route('oauth.token', ['client_id' => 'query-ignored']), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $public->client_id,
+            'code' => $queryCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $queryVerifier,
+        ])->assertOk();
+        $accessToken = $tokens->json('access_token');
+        self::assertIsString($accessToken);
+
+        $this->flushHeaders();
+        $this->postJson(route('oauth.revoke', ['token' => $accessToken]), [
+            'client_id' => $public->client_id,
+        ])->assertOk();
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertOk();
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect', ['token' => $accessToken]), [
+            'client_id' => $public->client_id,
+        ])->assertOk()->assertJsonPath('active', false);
+    }
+
+    public function test_denial_and_failed_client_authentication_are_audited_without_secrets(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $registration = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Audit-Client',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+            OAuthClientService::AUTH_METHOD_BASIC,
+        );
+        $secret = $registration->plainSecret;
+        self::assertIsString($secret);
+        $verifier = $this->verifier();
+        $logs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$logs): void {
+            $logs[] = serialize([$event->level, $event->message, $event->context]);
+        });
+        $this->flushHeaders();
+        $deny = $this->actingAs($user)->post(route('oauth.authorize.approve'), [
+            'response_type' => 'code',
+            'client_id' => $registration->client->client_id,
+            'redirect_uri' => $redirectUri,
+            'scope' => 'calendars:read',
+            'state' => 'deny-state',
+            'code_challenge' => $this->challenge($verifier),
+            'code_challenge_method' => 'S256',
+            'decision' => 'deny',
+        ]);
+        $deny->assertStatus(302);
+        $this->flushHeaders();
+        $this->withHeaders(['Authorization' => 'Basic '.base64_encode($registration->client->client_id.':falsch')])
+            ->postJson(route('oauth.token'), [
+                'grant_type' => 'client_credentials',
+            ])->assertStatus(401);
+
+        $serialized = implode("\n", $logs);
+        self::assertStringContainsString('oauth.authorization.failure', $serialized);
+        self::assertStringContainsString('access_denied', $serialized);
+        self::assertStringContainsString('client_authentication_failed', $serialized);
+        self::assertStringNotContainsString($secret, $serialized);
+        self::assertStringNotContainsString('falsch', $serialized);
+        self::assertStringNotContainsString($verifier, $serialized);
+    }
+
+    public function test_user_grant_revocation_revokes_the_whole_token_family(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Grant-Revoke',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        $verifier = $this->verifier();
+        $code = $this->approvedCode($user, $client, $redirectUri, $verifier);
+        $this->flushHeaders();
+        $tokens = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ])->assertOk();
+        $accessToken = $tokens->json('access_token');
+        $refreshToken = $tokens->json('refresh_token');
+        self::assertIsString($accessToken);
+        self::assertIsString($refreshToken);
+        $access = OAuthAccessToken::query()->where('token_hash', hash('sha256', $accessToken))->firstOrFail();
+        $refresh = OAuthRefreshToken::query()->where('token_hash', hash('sha256', $refreshToken))->firstOrFail();
+        $this->assertNotNull($access->family_id);
+        self::assertSame($access->family_id, $refresh->family_id);
+
+        $this->actingAs($user)
+            ->delete(route('oauth.clients.revoke-grant', ['accessToken' => $access]))
+            ->assertRedirect(route('oauth.clients.index'));
+        self::assertNotNull($access->refresh()->revoked_at);
+        self::assertNotNull($refresh->refresh()->revoked_at);
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'refresh_token',
+            'client_id' => $client->client_id,
+            'refresh_token' => $refreshToken,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_oauth_client_redirect_uri_and_secret_shape_are_consistent_and_null_safe(): void
+    {
+        $user = $this->graphqlUser();
+        $clients = app(OAuthClientService::class);
+        $public = $clients->registerUserClient(
+            $user,
+            'Shape-Public',
+            ['https://client.example/cb'],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        self::assertNull($public->secret_hash);
+        self::assertSame(['https://client.example/cb'], $public->allowedRedirectUris());
+        self::assertTrue($public->isUsable());
+        $public->forceFill(['redirect_uris' => null])->save();
+        $reloaded = $public->refresh();
+        self::assertSame([], $reloaded->allowedRedirectUris());
+        self::assertTrue($reloaded->isUsable());
+
+        $confidentialRegistration = $clients->registerUserClient(
+            $user,
+            'Shape-Confidential',
+            ['https://client.example/cb'],
+            [GraphqlScope::CALENDARS_READ->value],
+            OAuthClientService::AUTH_METHOD_BASIC,
+        );
+        self::assertIsString($confidentialRegistration->client->secret_hash);
+        self::assertTrue($confidentialRegistration->client->isUsable());
+        $confidentialRegistration->client->forceFill(['secret_hash' => null])->save();
+        self::assertFalse($confidentialRegistration->client->refresh()->isUsable());
+        $reloaded->forceFill(['secret_hash' => str_repeat('a', 64)])->save();
+        self::assertFalse($reloaded->refresh()->isUsable());
     }
 
     /**

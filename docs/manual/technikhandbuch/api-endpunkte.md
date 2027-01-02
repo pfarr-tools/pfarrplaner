@@ -9,9 +9,11 @@ Dieses Kapitel beschreibt die aktuell sichtbaren API-Routen aus `routes/api/*.ph
 - Basispräfix: `/api`
 - Antwortformat ist in der Regel JSON.
 - Alle `/api`-Endpunkte sind standardmäßig mit `auth:sanctum,api` geschützt.
-- Die Anwendung nutzt Sanctum-Sitzungen für Browser und persönliche Sanctum-
-  Tokens für externe Clients. Bisherige `api_token`-Zugangsdaten bleiben für
-  die Migration kompatibel.
+- Die Anwendung nutzt Sanctum-Sitzungen für Browser und allgemeine persönliche
+  Sanctum-Tokens für externe Clients. Bisherige `api_token`-Zugangsdaten bleiben
+  für die Migration kompatibel. Persönliche GraphQL-Lesetokens mit
+  ausgewählten Scopes werden auf den internen API-, Extranet-, CalDAV- und
+  ICS-Pfaden abgelehnt.
 - Die einzige dokumentierte öffentliche Ausnahme ist derzeit `/api/health`.
 - Nicht jede Route ist bereits vollständig mit OpenAPI-Attributen beschrieben.
 
@@ -29,12 +31,12 @@ Synchronizer vorgesehen.
 
 | Methode | Pfad | Schutz | Zweck |
 |---|---|---|---|
-| `PROPFIND` | `/dav/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | DAV-Discovery, `current-user-principal` und `calendar-home-set` |
-| `PROPFIND` | `/dav/principals/{email}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | eigener Principal und Kalender-Home |
-| `PROPFIND` | `/dav/calendars/{email}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | eigene Kalenderliste |
-| `PROPFIND` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | Kalender-Eigenschaften, Depth 0/1 |
-| `REPORT` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | `calendar-query`, `calendar-multiget`, `sync-collection` |
-| `GET`/`HEAD` | `/dav/calendars/{email}/{slug}/{objekt}.ics` | HTTP Basic: E-Mail + persönliches Sanctum-Token | einzelner iCalendar-Termin |
+| `PROPFIND` | `/dav/` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | DAV-Discovery, `current-user-principal` und `calendar-home-set` |
+| `PROPFIND` | `/dav/principals/{email}/` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | eigener Principal und Kalender-Home |
+| `PROPFIND` | `/dav/calendars/{email}/` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | eigene Kalenderliste |
+| `PROPFIND` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | Kalender-Eigenschaften, Depth 0/1 |
+| `REPORT` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | `calendar-query`, `calendar-multiget`, `sync-collection` |
+| `GET`/`HEAD` | `/dav/calendars/{email}/{slug}/{objekt}.ics` | HTTP Basic: E-Mail + allgemeines Sanctum-Token (Wildcard) | einzelner iCalendar-Termin |
 | `OPTIONS` | `/dav/` und Kalenderpfade | HTTP Basic | `Allow`- und `DAV`-Header (`1, calendar-access, sync-collection`) |
 | `GET`/`HEAD`/`PROPFIND`/`OPTIONS` | `/.well-known/caldav` | öffentlich | Weiterleitung (301) auf `/dav/` |
 
@@ -241,9 +243,9 @@ allgemeine REST-API wird nicht eingeführt.
 | `POST` | `/api/graphql/v1` | Bearer mit Lesescope | autorisierte GraphQL-Leseabfragen (v1) |
 | `GET` | `/api/graphql/v1/downloads/{token}` | opaker signierter Link; bei vertraulichen Dateien zusätzlich Bearer mit `documents:read` | private Datei streamen |
 | `GET`/`POST` | `/oauth/authorize` | Web-Sitzung | OAuth-Zustimmung für Authorization Code mit PKCE |
-| `POST` | `/oauth/token` | Client-Authentifizierung/PKCE | Authorization Code, Refresh und Client Credentials |
-| `POST` | `/oauth/revoke` | Client-Authentifizierung | OAuth-Token widerrufen |
-| `POST` | `/oauth/introspect` | Client-Authentifizierung | Tokenstatus prüfen |
+| `POST` | `/oauth/token` | Client-Authentifizierung und PKCE; nur Header/Body, keine Query-Credentials | Authorization Code, Refresh und Client Credentials, transaktionale Einlösung |
+| `POST` | `/oauth/revoke` | Client-Authentifizierung; nur Header/Body | OAuth-Token oder Token-Familie widerrufen |
+| `POST` | `/oauth/introspect` | Client-Authentifizierung; nur Header/Body | tatsächlichen Tokenstatus prüfen |
 | `GET`/`POST` | `/user/integrations` (und Unterrouten) | Web-Sitzung | eigene OAuth-Clients und Grants verwalten; organisationsbezogene Integrationen nur mit Adminrechten |
 
 Die GraphQL-API kennt bewusst keine Mutations, Subscriptions oder

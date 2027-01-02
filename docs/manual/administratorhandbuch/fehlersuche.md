@@ -67,13 +67,14 @@ Prüfen Sie bei CalDAV-Problemen (zum Beispiel Outlook CalDav Synchronizer)
 zuerst die Zugangsdaten und den vorgeschalteten Proxy:
 
 - Als Benutzername dient die vollständige E-Mail-Adresse des offiziellen
-  Kalenderkontos, als Passwort ein **persönliches Token** aus dem Profil unter
-  **Sicherheit → Tokens verwalten**. Ein normales Kontopasswort oder ein
-  abgelaufenes Legacy-Token liefert HTTP 401.
+  Kalenderkontos, als Passwort ein **allgemeines persönliches Wildcard-Token**
+  beziehungsweise ein gültiges Legacy-Token. Ein normales Kontopasswort, ein
+  abgelaufenes Legacy-Token oder ein ausschließlich für GraphQL bestimmtes
+  Lesetoken mit ausgewählten Scopes liefert HTTP 401.
 - Die URL muss unter `/dav/` liegen; `/.well-known/caldav` leitet auf `/dav/`
   weiter. Ein reines Kalenderfeed-Token mit `calendar:feed` ist nur für
   `/ical/...` gedacht und wird an `/dav/` mit HTTP 401 abgelehnt; ein
-  persönliches Token aus **Sicherheit → Tokens verwalten** verwenden.
+  allgemeines persönliches Wildcard-Token verwenden.
 - Der Reverse Proxy muss den `Authorization`-Header weiterreichen und darf für
   `/dav/*` keine eigene zusätzliche Basic-Authentifizierung erzwingen. Ein
   fremder Realm wie `restricted` statt `Pfarrplaner DAV` deutet auf eine solche
@@ -99,7 +100,8 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   Testtoken und protokollieren Sie keine Zugangsdaten.
 - Häufige HTTP 429-Antworten bei der CalDAV-Anmeldung stammen vom
   Ratenlimit für ungültige Basic-Zugangsdaten. Prüfen Sie das verwendete
-  persönliche Token, bevor Sie weitere Versuche starten.
+  allgemeine Wildcard- beziehungsweise Legacy-Token, bevor Sie weitere Versuche
+  starten.
 - Ein HTTP 408 `Request Timeout` mit leerem Body nach rund 30 Sekunden stammt
   vom Octane-Zeitlimit (`max_execution_time`), nicht vom Proxy. Die
   Kalendereintragserzeugung lädt Teilnehmer- und Riten-Relationen seit dem

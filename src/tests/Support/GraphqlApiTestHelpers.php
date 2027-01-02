@@ -15,9 +15,12 @@ namespace Tests\Support;
 
 use App\Calendar\Enums\CalendarEntryVisibility;
 use App\GraphQL\Auth\GraphqlScope;
+use App\GraphQL\Auth\OAuthClientService;
+use App\GraphQL\Auth\OAuthTokenService;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\DocumentArtifact;
 use App\Models\Location;
+use App\Models\Organization;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
@@ -65,6 +68,34 @@ trait GraphqlApiTestHelpers
         }
 
         return $user->createToken('GraphQL-Test', $abilities)->plainTextToken;
+    }
+
+    /**
+     * Erzeugt ein OAuth-Dienstkonto-Token für eine Organisation.
+     *
+     * @param  list<string>|list<GraphqlScope>  $scopes  Lesescopes.
+     */
+    protected function graphqlServiceAccountToken(User $actor, Organization $organization, array $scopes): string
+    {
+        $values = [];
+        foreach ($scopes as $scope) {
+            $values[] = $scope instanceof GraphqlScope ? $scope->value : $scope;
+        }
+        $registration = app(OAuthClientService::class)->registerOrganizationClient(
+            $actor,
+            $organization,
+            'GraphQL-Test-'.$organization->uuid,
+            $values,
+        );
+        if ($registration->plainSecret === null) {
+            throw new \RuntimeException('Organisationsclient benötigt ein Secret.');
+        }
+
+        return app(OAuthTokenService::class)->issueClientCredentials(
+            $registration->client->client_id,
+            $registration->plainSecret,
+            implode(' ', $values),
+        )->accessToken;
     }
 
     /**

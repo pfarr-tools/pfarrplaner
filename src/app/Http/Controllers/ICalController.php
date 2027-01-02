@@ -97,7 +97,7 @@ class ICalController extends Controller
     protected function checkToken($token)
     {
         $token = (string) $token;
-        $tokenUser = ApiTokenAuthenticator::findUser($token);
+        $tokenUser = ApiTokenAuthenticator::findUserForCalendarFeed($token);
         if ($tokenUser === null
             || (LegacyApiTokenRotation::matchesLegacyCredential($tokenUser, $token)
                 && LegacyApiTokenRotation::isRevoked($tokenUser))
@@ -239,7 +239,7 @@ class ICalController extends Controller
         CalendarFeedResponseService $responses,
     ) {
         $token = (string) $token;
-        $tokenUser = ApiTokenAuthenticator::findUser($token);
+        $tokenUser = ApiTokenAuthenticator::findUserForCalendarFeed($token);
         if ($tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
             || (LegacyApiTokenRotation::matchesLegacyCredential($tokenUser, $token)

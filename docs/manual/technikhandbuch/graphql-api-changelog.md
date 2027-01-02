@@ -20,11 +20,16 @@ Monate vor der Ablösung angekündigt.
   dezimaler `ByteCount`-Scalar.
 - Cursor-Pagination mit begrenzter Seitengröße und fachlichen Filtern.
 - OAuth 2.0 Authorization Code mit PKCE, Client Credentials für
-  organisationsgebundene Dienstkonten, begrenzte persönliche Tokens,
-  Refresh-Rotation, Secret-Rotation, Revocation und Introspection.
+  organisationsgebundene Dienstkonten, begrenzte persönliche Tokens
+  (ausschließlich GraphQL, ausdrücklich gewählte und mindestens ein Lesescope),
+  transaktionale Code-/Refresh-Einlösung, Access-/Refresh-Token-Familien,
+  Secret-Rotation, Revocation, ehrliche Introspection und erzwungene
+  Client-Authentifizierungsmethoden (Header/Body, keine Query-Credentials).
 - Dokumentmetadaten in GraphQL und signierte, kurzlebige HTTPS-Downloadlinks
-  mit Streaming, Integritätsprüfung, Kontextbindung und Audit.
-- Lastschutz mit Tiefen-, Komplexitäts-, Alias-, Operations-, Payload- und
-  Zeitlimits sowie kostenbasierter Ratenbegrenzung.
+  mit Streaming, Integritätsprüfung, Kontextbindung, automatischem Widerruf
+  bei Token-/Client-Widerruf und Audit nach Integritätsprüfung.
+- Lastschutz mit Tiefen-, Komplexitäts-, Alias-, Operations-, Payload- (roher
+  Body und Variablen) und Zeitlimits sowie kostenbasierter Ratenbegrenzung je
+  Client und Identität; Datenbankpagination und Vermeidung von N+1-Abfragen.
 - Automatisiertes Schema-Kompatibilitätsgate gegen die veröffentlichte
   Vertragsbaseline.

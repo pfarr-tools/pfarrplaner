@@ -63,7 +63,7 @@ PHPUnit-Lauf frisch überprüft:
 | Sync-Tokens: Kalender-/Kontobindung, Ablauf, alte Sabre-Tokens, Filter- und Rechteänderungen, Ergebnisbegrenzung | `CalDavProtocolComplianceFeatureTest`, `CalendarSyncFeatureTest` | automatisiert bestanden |
 | `calendar-multiget`: gebündelte Auflösung, fremde/ungültige HREFs, Pfadtraversierung, URL-Dekodierung, Grenzen und ETag-/Datenkonsistenz | `CalDavProtocolComplianceFeatureTest`, `NativeCalDavFeatureTest` | automatisiert bestanden |
 | Read-only-Schutz (`PUT`, `DELETE`, `PROPPATCH`, `MKCOL`, `COPY`, `MOVE`, `LOCK`, `UNLOCK`, `POST`, `PATCH` → 405) | `CalDavProtocolComplianceFeatureTest`, `CalendarClientCompatibilityFeatureTest`, `NativeCalDavFeatureTest` | automatisiert bestanden |
-| Authentifizierung mit persönlichen Sanctum- und gültigen Legacy-Tokens; Ablehnung von Kontopasswörtern, Feed-Tokens, fremden, widerrufenen, gesperrten/entfernten oder nicht offiziellen Konten; `WWW-Authenticate` | `CalDavAuthenticationFeatureTest`, `CalDavProtocolComplianceFeatureTest`, `CalDavHttpFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest` | automatisiert bestanden |
+| Authentifizierung mit allgemeinen persönlichen Sanctum- (Wildcard) und gültigen Legacy-Tokens; Ablehnung von Kontopasswörtern, GraphQL-Lesetokens, Feed-Tokens, fremden, widerrufenen, gesperrten/entfernten oder nicht offiziellen Konten; `WWW-Authenticate` | `CalDavAuthenticationFeatureTest`, `CalDavProtocolComplianceFeatureTest`, `CalDavHttpFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest`, `GraphqlAuthenticationFeatureTest` | automatisiert bestanden |
 | Ratenbegrenzung bei ungültigen Basic-Zugangsdaten (401/429, `Retry-After`, keine Session-Cookies) | `CalDavProtocolComplianceFeatureTest`, `NativeCalDavFeatureTest`, `CalDavAuthenticationFeatureTest` | automatisiert bestanden |
 | Widerruf persönlicher Tokens und Legacy-Rotation | `CalendarClientCompatibilityFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest`, `CalDavAuthenticationFeatureTest`, `CalDavHttpFeatureTest` | automatisiert bestanden |
 | ICS-Feed mit `ETag`, `Cache-Control`, `If-None-Match`/304 und stabilen Legacy-UIDs | `CalendarClientCompatibilityFeatureTest`, `LegacyCalendarFeedMigrationFeatureTest`, `CalendarFeedResponseServiceFeatureTest` | automatisiert bestanden |
@@ -180,17 +180,20 @@ Synchronizer, ist nicht Bestandteil der Kompatibilitätsanforderungen.
 3. Mindestens einen öffentlichen Gottesdienst, eine Serie mit
    `RRULE`-Ausnahmen (Absage, Verschiebung, Überschreibung, Zusatztermin), einen
    ausgeblendeten Gottesdienst und eine Abwesenheit mit Vertretung anlegen.
-4. Im Profil unter **Sicherheit → Tokens verwalten** ein persönliches Token
-   erzeugen. Das Token wird nur einmal angezeigt und in keinem Protokoll
-   gespeichert.
+4. In der Tokenverwaltung ausdrücklich den Verwendungszweck **Allgemeines
+   API-Token (Wildcard)** wählen oder ein gültiges Legacy-Token verwenden. Ein
+   ausschließlich für die externe GraphQL-API bestimmtes Lesetoken mit
+   ausgewählten Scopes wird für CalDAV abgelehnt. Das Token wird nur einmal
+   angezeigt und in keinem Protokoll gespeichert.
 
 ### CalDAV (DAVx⁵, Thunderbird, Apple, KDE/Akonadi, Evolution, Outlook)
 
 1. Als CalDAV-Server beziehungsweise URL `https://<host>/dav/` eintragen;
    alternativ `https://<host>/.well-known/caldav` als Discovery-URL verwenden.
 2. Als Benutzername die vollständige E-Mail-Adresse des Testkontos und als
-   Passwort das persönliche Token eintragen. Kontopasswörter müssen abgelehnt
-   werden.
+   Passwort das allgemeine persönliche Sanctum-Token (Wildcard) oder ein
+   gültiges Legacy-Token eintragen. Ein GraphQL-Lesetoken mit ausgewählten
+   Scopes und Kontopasswörter müssen abgelehnt werden.
 3. Discovery abschließen lassen. Erwartet werden genau die Kalender des
    Testkontos; fremde Kalender oder Objekte dürfen nicht erscheinen.
 4. Mehrere Kalender auswählen und prüfen, dass jeder Kalender nur seine

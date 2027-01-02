@@ -14,10 +14,14 @@
 namespace Tests\Feature;
 
 use App\Calendar\Enums\CalendarEntryVisibility;
+use App\GraphQL\Auth\AuthorizationRequestData;
 use App\GraphQL\Auth\GraphqlExecutionGuard;
 use App\GraphQL\Auth\GraphqlRequestContext;
 use App\GraphQL\Auth\GraphqlScope;
 use App\GraphQL\Auth\GraphqlTokenAuthenticator;
+use App\GraphQL\Auth\OAuthAuthorizationService;
+use App\GraphQL\Auth\OAuthClientService;
+use App\GraphQL\Auth\OAuthTokenService;
 use App\GraphQL\GraphqlQueryProcessor;
 use App\GraphQL\Support\GraphqlIdCodec;
 use App\Models\Places\City;
@@ -93,6 +97,102 @@ final class GraphqlLimitsSecurityFeatureTest extends TestCase
         self::assertNotEmpty($limited->headers->get('Retry-After'));
 
         $this->graphqlRequest($tokenB, '{ apiVersion }')->assertOk();
+    }
+
+    public function test_rate_limit_budget_is_shared_across_tokens_and_refreshes_of_the_same_identity(): void
+    {
+        $userA = $this->graphqlUser();
+        $userB = $this->graphqlUser();
+        $tokenA1 = $this->graphqlPersonalToken($userA, [GraphqlScope::CALENDARS_READ]);
+        $tokenA2 = $this->graphqlPersonalToken($userA, [GraphqlScope::SERVICES_READ]);
+        $tokenB = $this->graphqlPersonalToken($userB, [GraphqlScope::CALENDARS_READ]);
+        config(['graphql.limits.rate_limit_max_cost' => 1]);
+
+        $this->graphqlRequest($tokenA1, '{ apiVersion }')->assertOk();
+        $this->graphqlRequest($tokenA2, '{ apiVersion }')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED');
+        $this->graphqlRequest($tokenB, '{ apiVersion }')->assertOk();
+
+        $redirectUri = 'https://client.example/cb';
+        $userOAuth = $this->graphqlUser();
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $userOAuth,
+            'Rate-Client',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        $verifier = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+        $code = app(OAuthAuthorizationService::class)->issueCode(
+            new AuthorizationRequestData(
+                client: $client,
+                redirectUri: $redirectUri,
+                scopes: [GraphqlScope::CALENDARS_READ->value],
+                state: 'rate-state',
+                codeChallenge: $challenge,
+                codeChallengeMethod: 'S256',
+            ),
+            $userOAuth,
+        );
+        $tokens = app(OAuthTokenService::class)->exchangeAuthorizationCode(
+            $client->client_id,
+            null,
+            $code,
+            $redirectUri,
+            $verifier,
+            OAuthClientService::AUTH_METHOD_NONE,
+        );
+        $this->graphqlRequest($tokens->accessToken, '{ apiVersion }')->assertOk();
+        self::assertIsString($tokens->refreshToken);
+        $refreshed = app(OAuthTokenService::class)->refresh(
+            $client->client_id,
+            null,
+            $tokens->refreshToken,
+            null,
+            OAuthClientService::AUTH_METHOD_NONE,
+        );
+        $this->graphqlRequest($refreshed->accessToken, '{ apiVersion }')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED');
+    }
+
+    public function test_raw_payload_limit_rejects_large_variables_and_malformed_json_is_audited(): void
+    {
+        $user = $this->graphqlUser();
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
+        $logs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$logs): void {
+            $logs[] = serialize([$event->level, $event->message, $event->context]);
+        });
+
+        $largeValue = str_repeat('a', 40000);
+        $this->graphqlRequest($token, 'query($unused: String) { apiVersion }', ['unused' => $largeValue])
+            ->assertStatus(413)
+            ->assertJsonPath('errors.0.extensions.code', 'PAYLOAD_TOO_LARGE');
+
+        $this->flushHeaders();
+        $this->call(
+            'POST',
+            route('graphql.v1'),
+            [],
+            [],
+            [],
+            [
+                'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+            ],
+            '{"query":',
+        )->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'INVALID_REQUEST');
+
+        $serializedLogs = implode("\n", $logs);
+        self::assertStringContainsString('api.graphql.query.rejected', $serializedLogs);
+        self::assertStringContainsString('payload_too_large', $serializedLogs);
+        self::assertStringContainsString('invalid_json', $serializedLogs);
+        self::assertStringNotContainsString($largeValue, $serializedLogs);
+        self::assertStringNotContainsString('{"query"', $serializedLogs);
     }
 
     public function test_execution_time_guard_aborts_a_query(): void

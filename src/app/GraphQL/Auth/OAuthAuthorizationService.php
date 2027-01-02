@@ -185,6 +185,27 @@ final class OAuthAuthorizationService
     }
 
     /**
+     * Protokolliert eine ausdrückliche Ablehnung durch die angemeldete Person.
+     */
+    public function logAuthorizationDenied(AuthorizationRequestData $request, User $user): void
+    {
+        $this->audit->log(
+            SecurityEventLogger::EVENT_OAUTH_AUTHORIZATION_FAILED,
+            SecurityEventLogger::OUTCOME_BLOCKED,
+            [
+                'actor_ref' => $this->audit->pseudonymousReference('actor', $this->keyString($user->getKey())),
+                'client_ref' => $this->audit->pseudonymousReference(
+                    'client',
+                    (string) $request->client->client_id,
+                ),
+                'mechanism' => SecurityEventLogger::MECHANISM_OAUTH,
+                'reason' => OAuthError::ACCESS_DENIED,
+                'status' => 302,
+            ],
+        );
+    }
+
+    /**
      * Protokolliert eine abgelehnte Autorisierungsanfrage ohne vertrauliche Parameter.
      */
     public function logAuthorizationFailure(OAuthError $error, ?string $clientId = null): void

@@ -68,6 +68,10 @@ class OctaneStaticStateAuditTest extends TestCase
             'rationale' => 'Singleton des Vendor-Parsers ohne anwenderseitige Instanz-Eigenschaften.',
             'carries_user_data' => false,
         ],
+        'Sanctum::$accessTokenAuthenticationCallback' => [
+            'rationale' => 'Beim Anwendungsstart gesetzte reine Token-Prüfregel ohne Request- oder Benutzerbezug.',
+            'carries_user_data' => false,
+        ],
     ];
 
     /**
@@ -187,6 +191,9 @@ class OctaneStaticStateAuditTest extends TestCase
             }
             if (! class_exists($className)) {
                 $className = 'App\\Liturgy\\Bible\\'.$parts[0];
+            }
+            if (! class_exists($className)) {
+                $className = 'Laravel\\Sanctum\\'.$parts[0];
             }
             if (! class_exists($className)) {
                 self::fail(sprintf('Klasse für %s wurde im Audit nicht gefunden.', $name));

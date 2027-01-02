@@ -51,7 +51,15 @@ Bereits ausgestellte Tokens verlieren bei Rechteentzug sofort den Zugriff.
 
 Persönliche Sanctum-Tokens werden im Profil unter **Sicherheit → Tokens
 verwalten** (`/user/tokens`) mit ausdrücklich gewählten Lesescopes angelegt.
-Das Token wird nur einmal angezeigt.
+Eine leere Scope-Auswahl wird abgelehnt; es entsteht kein Wildcard-Token. Das
+Token wird nur einmal angezeigt.
+
+Persönliche GraphQL-Lesetokens sind technisch von allgemeinen API-Tokens
+getrennt: Auf bestehenden API-, Extranet-, CalDAV- und ICS-Pfaden werden sie
+abgelehnt, weil dort nur allgemeine Wildcard- oder Legacy-Tokens sowie die
+jeweils ausdrücklich vorgesehenen Feed-Tokens gelten. Bestehende
+Wildcard-Tokens (`*`) und Legacy-`api_token` bleiben für die internen Pfade
+kompatibel, werden für GraphQL aber weiterhin abgelehnt.
 
 ```sh
 curl -sS https://pfarrplaner.example/api/graphql/v1 \
@@ -95,10 +103,16 @@ curl -sS https://pfarrplaner.example/oauth/token \
   --data-urlencode 'code_verifier=<verifier>'
 ```
 
-Vertrauliche Clients authentifizieren sich zusätzlich per HTTP Basic oder
-`client_secret` im Formular. Autorisierungscodes sind fünf Minuten gültig und
-einmalig verwendbar. Access-Tokens sind standardmäßig 15 Minuten gültig,
-Refresh-Tokens 30 Tage und werden bei jeder Nutzung rotiert.
+Vertrauliche Clients authentifizieren sich ausschließlich mit der
+registrierten Methode (`client_secret_basic` per HTTP Basic oder
+`client_secret_post` per `client_id` und `client_secret` im Request-Body).
+Mehrfachauthentifizierung und abweichende Methoden werden abgelehnt. Die
+Token-, Revoke- und Introspection-Endpunkte lesen Zugangsdaten und
+Tokenparameter ausschließlich aus dem Authorization-Header beziehungsweise dem
+Request-Body (Formular oder JSON); Query-Parameter werden ignoriert.
+Autorisierungscodes sind fünf Minuten gültig und werden transaktional genau
+einmal eingelöst. Access-Tokens sind standardmäßig 15 Minuten gültig,
+Refresh-Tokens 30 Tage und werden bei jeder Nutzung transaktional rotiert.
 
 ```json
 {
@@ -120,8 +134,10 @@ curl -sS https://pfarrplaner.example/oauth/token \
   --data-urlencode 'refresh_token=<refresh-token>'
 ```
 
-Die Wiederverwendung eines bereits verwendeten Refresh-Tokens widerruft die
-gesamte Token-Familie. Passwort- und Implicit-Flows werden nicht unterstützt.
+Access- und Refresh-Tokens einer Ausgabe tragen dieselbe `family_id`. Die
+Wiederverwendung eines bereits verwendeten Refresh-Tokens widerruft die
+gesamte Token-Familie einschließlich aller zugehörigen Access- und
+Refresh-Tokens sofort. Passwort- und Implicit-Flows werden nicht unterstützt.
 
 ### Client Credentials für organisationsbezogene Dienstkonten
 
@@ -142,17 +158,26 @@ curl -sS https://pfarrplaner.example/oauth/token \
 ### Rotation und Widerruf
 
 - `POST /oauth/token` mit `grant_type=refresh_token` rotiert das
-  Refresh-Token.
+  Refresh-Token transaktional; parallele Einlösungen desselben Codes oder
+  Refresh-Tokens erzeugen keine doppelten Tokens.
 - Eine Secret-Rotation im Integrationsbereich widerruft alle bisherigen
   Tokens und Codes des Clients und zeigt das neue Secret einmalig an.
 - `POST /oauth/revoke` (RFC 7009) widerruft ein Access- oder Refresh-Token des
-  authentifizierten Clients.
-- `POST /oauth/introspect` (RFC 7662) liefert den Aktivstatus für den
-  authentifizierten Client.
+  authentifizierten Clients; beim Refresh-Token wird die gesamte Token-Familie
+  widerrufen.
+- `POST /oauth/introspect` (RFC 7662) meldet `active: true` nur, wenn das Token
+  auch für die GraphQL-API tatsächlich verwendbar ist: Client aktiv, Konto
+  nicht gesperrt, Organisation aktiv, Scopes gültig und Token nicht
+  widerrufen oder abgelaufen.
 - Benutzer:innen können Clients und erteilte Grants unter `/user/integrations`
-  widerrufen; das Löschen persönlicher Tokens erfolgt unter `/user/tokens`.
-- Secrets und Tokens werden niemals protokolliert. Client- und Tokenfehler
-  werden nur mit pseudonymen Verweisen auditiert.
+  widerrufen; das Widerrufen eines Grants widerruft dessen gesamte
+  Token-Familie und die zugehörigen Downloadfreigaben. Das Löschen persönlicher
+  Tokens erfolgt unter `/user/tokens` und widerruft ebenfalls zugehörige
+  Downloadfreigaben.
+- Ein ausdrückliches `decision=deny` auf der Zustimmungsseite sowie
+  fehlgeschlagene Client-Authentifizierungen an Token-Endpunkten werden als
+  Sicherheitsereignis mit pseudonymem Clientbezug protokolliert. Secrets,
+  Codes, Tokens und Query-Parameter gelangen nicht in Auditlogs.
 
 ## Abfragen
 
@@ -306,9 +331,18 @@ query ReferenceData($documentId: ID!) {
 ```
 
 Orte und Organisationen sind auf ausdrücklich freigegebene Felder und den
-eigenen organisatorischen Geltungsbereich begrenzt. Dokumentmetadaten werden
-nur für autorisierte Artefakte geliefert. `download` wird erst beim Abfragen
-dieses Feldes erzeugt.
+eigenen organisatorischen Geltungsbereich begrenzt. `Viewer.organization`
+liefert die gebundene Organisation eines Dienstkontos nur mit dem Scope
+`organizations:read`, sonst `null`. Dokumentmetadaten werden nur für
+autorisierte Artefakte geliefert. `download` wird erst beim Abfragen dieses
+Feldes erzeugt.
+
+Mitwirkende und `Person.displayName` werden nur geliefert, wenn die Person dem
+eigenen Orts- beziehungsweise Organisationsbereich zugeordnet ist oder es sich
+um das eigene Konto handelt; Administratoren sehen den administrativen
+Gesamtbereich. Fremde Mitwirkende und Personen aus Partnerkontexten werden
+stillschweigend aus der Liste entfernt. Es werden keine Kontakt- oder
+Kontodetails ausgegeben.
 
 ## Dateidownloads
 
@@ -328,8 +362,14 @@ Einlösung werden Signatur, Ablauf, Widerruf, Kontextbindung und der aktuelle
 Berechtigungsstand erneut geprüft. Die Datei wird privat gestreamt und gegen
 Größe und SHA-256-Prüfsumme verifiziert; interne Speicherpfade werden nicht
 offengelegt. Antworten sind nicht cachebar (`Cache-Control: private, no-store`)
-und als Anhang markiert. Abgelaufene Links werden durch eine erneute
-autorisierte GraphQL-Abfrage ersetzt.
+und als Anhang markiert. Der Erfolgs-Audit `api.graphql.download.redeemed`
+entsteht erst nach erfolgreicher Integritätsprüfung und Streamvorbereitung;
+ein Integritätsfehler erzeugt nur die Ablehnung. Abgelaufene oder widerrufene
+Links mit vorhandenem Grant sowie Bearer-only-Downloads auditieren die
+gespeicherte Grant-Zuordnung pseudonym. Downloadfreigaben werden beim
+Widerrufen des persönlichen Tokens, des OAuth-Tokens beziehungsweise seiner
+Familie oder des OAuth-Clients automatisch widerrufen. Abgelaufene Links können
+durch eine erneute autorisierte GraphQL-Abfrage ersetzt werden.
 
 ## Fehlercodes
 
@@ -358,10 +398,15 @@ Die Standardwerte stehen in `src/config/graphql.php` und sind über die
 `GRAPHQL_*`-Variablen konfigurierbar:
 
 - Tiefe 8, Komplexität 2500, Aliasse 40, Operationen 3
-- Payload 32 KiB, Tokenanzahl 8000, maximal 10 Fehler
+- Payload 32 KiB für den rohen HTTP-Body und für die JSON-kodierten Variablen;
+  Überschreitungen werden vor der JSON-Dekodierung beziehungsweise vor der
+  Ausführung mit HTTP 413 beantwortet; Tokenanzahl 8000, maximal 10 Fehler
 - Ausführungszeit 10 Sekunden
-- Zeitraum 366 Tage, Seitengröße 50 (maximal 100)
-- Ratenlimit 10000 Komplexitätspunkte pro Minute je Client und Identität
+- Zeitraum 366 Tage, Seitengröße 50 (maximal 100); Gottesdienstlisten werden in
+  der Datenbank mit Limit/Offset paginiert und laden nur benötigte Relationen
+- Ratenlimit 10000 Komplexitätspunkte pro Minute je OAuth-Client und Identität
+  beziehungsweise je persönlicher Identität; mehrere Tokens und ein neues
+  Access-Token nach Refresh teilen dasselbe Budget
 - Introspection standardmäßig deaktiviert
 - Downloadlink-Laufzeit 300 Sekunden, HTTPS erforderlich
 
@@ -370,7 +415,9 @@ Anfrage ein frischer Autorisierungs- und Loader-Kontext aufgebaut; es gibt
 keine prozessweiten Cache-Leaks. Fehlerantworten und Auditlogs enthalten keine
 Query-Inhalte, Tokens, Secrets oder Speicherpfade. Erfolgreiche und
 abgelehnte Abfragen sowie Downloadvorgänge werden mit pseudonymen Akteur-,
-Client- und Zielverweisen aufgezeichnet.
+Client- und Zielverweisen aufgezeichnet. Fehlerhafte JSON- und
+Request-Strukturen am GraphQL-Endpunkt werden als ablehnendes
+Sicherheitsereignis ohne Anfrageinhalt protokolliert.
 
 ## Schema-Kompatibilitätsgate
 

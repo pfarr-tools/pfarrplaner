@@ -93,7 +93,7 @@ final class DocumentDownloadService
         }
         $grant = GraphqlDocumentDownloadGrant::query()
             ->where('token_hash', hash('sha256', $rawToken))
-            ->with('artifact')
+            ->with(['artifact', 'client', 'organization'])
             ->first();
         if (! $grant instanceof GraphqlDocumentDownloadGrant) {
             $this->audit->downloadRejected(null, null, 'unknown_grant', 404);
@@ -101,46 +101,111 @@ final class DocumentDownloadService
         }
         $artifact = $grant->artifact;
         if (! $artifact instanceof DocumentArtifact) {
-            $this->audit->downloadRejected(null, null, 'artifact_missing', 404);
+            $this->audit->downloadRejected(null, null, 'artifact_missing', 404, $grant);
             throw new DocumentDownloadException(404, 'artifact_missing');
         }
         if ($grant->revoked_at !== null) {
-            $this->audit->downloadRejected(null, $artifact, 'grant_revoked', 410);
+            $this->audit->downloadRejected(null, $artifact, 'grant_revoked', 410, $grant);
             throw new DocumentDownloadException(410, 'grant_revoked');
         }
         if ($grant->expires_at->isPast()) {
-            $this->audit->downloadRejected(null, $artifact, 'grant_expired', 410);
+            $this->audit->downloadRejected(null, $artifact, 'grant_expired', 410, $grant);
             throw new DocumentDownloadException(410, 'grant_expired');
         }
         $auth = null;
         if (! $this->allowsBearerOnly($artifact)) {
             if ($bearerToken === null || trim($bearerToken) === '') {
-                $this->audit->downloadRejected(null, $artifact, 'authentication_required', 401);
+                $this->audit->downloadRejected(null, $artifact, 'authentication_required', 401, $grant);
                 throw new DocumentDownloadException(401, 'authentication_required');
             }
             $authenticated = $this->tokens->authenticate($bearerToken);
             if (! $authenticated instanceof GraphqlAuthContext) {
-                $this->audit->downloadRejected(null, $artifact, 'invalid_auth', 401);
+                $this->audit->downloadRejected(null, $artifact, 'invalid_auth', 401, $grant);
                 throw new DocumentDownloadException(401, 'invalid_auth');
             }
             if (! hash_equals($grant->auth_context_hash, $authenticated->bindingHash())) {
-                $this->audit->downloadRejected($authenticated, $artifact, 'context_mismatch', 403);
+                $this->audit->downloadRejected($authenticated, $artifact, 'context_mismatch', 403, $grant);
                 throw new DocumentDownloadException(403, 'context_mismatch');
             }
             if (! $authenticated->hasScope(GraphqlScope::DOCUMENTS_READ)) {
-                $this->audit->downloadRejected($authenticated, $artifact, 'scope_missing', 403);
+                $this->audit->downloadRejected($authenticated, $artifact, 'scope_missing', 403, $grant);
                 throw new DocumentDownloadException(403, 'scope_missing');
             }
             if (! $this->access->canView($authenticated, $artifact)) {
-                $this->audit->downloadRejected($authenticated, $artifact, 'access_denied', 403);
+                $this->audit->downloadRejected($authenticated, $artifact, 'access_denied', 403, $grant);
                 throw new DocumentDownloadException(403, 'access_denied');
             }
             $auth = $authenticated;
         }
-        $grant->forceFill(['redeemed_at' => now()])->save();
-        $this->audit->downloadRedeemed($auth, $artifact);
 
         return new DocumentDownloadTarget($artifact, $grant, $auth);
+    }
+
+    /**
+     * Markiert einen Download nach erfolgreicher Integritätsprüfung und Streamvorbereitung als eingelöst.
+     */
+    public function completeRedeem(DocumentDownloadTarget $target): void
+    {
+        if ($target->grant->redeemed_at === null) {
+            $target->grant->forceFill(['redeemed_at' => now()])->save();
+        }
+        $this->audit->downloadRedeemed($target->auth, $target->artifact, $target->grant);
+    }
+
+    /**
+     * Widerruft eine einzelne Downloadfreigabe.
+     */
+    public function revokeGrant(GraphqlDocumentDownloadGrant $grant): void
+    {
+        if ($grant->revoked_at === null) {
+            $grant->forceFill(['revoked_at' => now()])->save();
+        }
+    }
+
+    /**
+     * Widerruft alle Downloadfreigaben eines persönlichen Tokens.
+     */
+    public function revokeForPersonalToken(int|string $tokenId): void
+    {
+        GraphqlDocumentDownloadGrant::query()
+            ->where('auth_token_type', 'personal_access')
+            ->where('auth_token_id', $tokenId)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+    }
+
+    /**
+     * Widerruft alle Downloadfreigaben einer Menge von OAuth-Access-Tokens.
+     *
+     * @param  iterable<int|string>  $tokenIds  Access-Token-IDs.
+     */
+    public function revokeForOAuthAccessTokenIds(iterable $tokenIds): void
+    {
+        $ids = [];
+        foreach ($tokenIds as $tokenId) {
+            if (is_int($tokenId) || is_string($tokenId)) {
+                $ids[] = $tokenId;
+            }
+        }
+        if ($ids === []) {
+            return;
+        }
+        GraphqlDocumentDownloadGrant::query()
+            ->where('auth_token_type', 'oauth_access')
+            ->whereIn('auth_token_id', $ids)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+    }
+
+    /**
+     * Widerruft alle Downloadfreigaben eines OAuth-Clients.
+     */
+    public function revokeForClient(int|string $clientId): void
+    {
+        GraphqlDocumentDownloadGrant::query()
+            ->where('oauth_client_id', $clientId)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
     }
 
     /**

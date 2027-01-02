@@ -48,7 +48,7 @@ class CalendarQueryService
         bool $descending = false,
     ): Collection {
         $builder = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations.city', 'tags']);
+            ->with(['users.cities', 'cities', 'locations.city', 'tags']);
         if ($query->includeRecurring) {
             $builder->where(function (Builder $timeQuery) use ($query): void {
                 $timeQuery->where(function (Builder $overlap) use ($query): void {
@@ -87,7 +87,7 @@ class CalendarQueryService
     public function findByUid(string $uid, CalendarAccessContext $context): ?CalendarEntry
     {
         $entry = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations.city', 'tags'])
+            ->with(['users.cities', 'cities', 'locations.city', 'tags'])
             ->where('uuid', $uid)
             ->first();
         if (! $entry instanceof CalendarEntry) {
@@ -105,7 +105,7 @@ class CalendarQueryService
     public function findBySource(string $sourceType, string $sourceId, CalendarAccessContext $context): Collection
     {
         $entries = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations.city', 'tags'])
+            ->with(['users.cities', 'cities', 'locations.city', 'tags'])
             ->where('source_type', $sourceType)
             ->where('source_id', $sourceId)
             ->orderBy('starts_at')

@@ -139,25 +139,42 @@ Subscriptions und allgemeine Zusatz-REST-API sind nicht Bestandteil dieses
 Vertrags. Alle Zugriffe benötigen einen Bearer-Token mit explizitem Lesescope.
 
 - Persönliche Tokens werden von Benutzer:innen selbst im Profil unter
-  **Sicherheit → Tokens verwalten** erzeugt und widerrufen. Sie tragen nur die
-  ausgewählten Lesescopes und werden nur einmal angezeigt.
+  **Sicherheit → Tokens verwalten** erzeugt und widerrufen. Sie tragen
+  mindestens einen ausgewählten Lesescope, werden nur einmal angezeigt und
+  gelten ausschließlich für die externe GraphQL-API; auf internen API-,
+  Extranet-, CalDAV- und ICS-Pfaden werden sie abgelehnt. Leere Scope-Auswahlen
+  sind unzulässig. Allgemeine Wildcard-Tokens für interne Pfade oder CalDAV
+  werden nur über den ausdrücklichen Verwendungszweck **Allgemeines API-Token
+  (Wildcard)** erzeugt; bestehende Wildcard- und Legacy-Tokens bleiben
+  kompatibel.
 - OAuth-Clients für delegierte Zugriffe verwalten Benutzer:innen unter
   **Einstellungen → Integrationen**. Organisationseigene Dienstkonten für
   Client Credentials können ausschließlich berechtigte Administrator:innen
   anlegen, rotieren und widerrufen. Sie sind an die Organisation gebunden und
-  bleiben bei einem Personenwechsel handlungsfähig.
+  bleiben bei einem Personenwechsel handlungsfähig. Registrierte
+  Authentifizierungsmethoden (HTTP Basic oder Formular-Secret) werden
+  durchgesetzt; Mehrfachauthentifizierung wird abgelehnt.
 - Secrets und Tokens werden nur gehasht gespeichert und niemals protokolliert.
   Bei Verdacht auf Kompromittierung widerrufen Sie den betroffenen Client oder
   das Token sofort; Access-Tokens sind kurzlebig (Standard 15 Minuten), das
-  Rotieren eines Client-Secrets widerruft bestehende Tokens und Codes.
+  Rotieren eines Client-Secrets widerruft bestehende Tokens, Codes und
+  Downloadfreigaben. Codes und Refresh-Tokens werden transaktional nur einmal
+  eingelöst; die Wiederverwendung eines Refresh-Tokens widerruft die gesamte
+  Token-Familie aus Access- und Refresh-Tokens.
 - Dateien werden über kurzlebige, signierte HTTPS-Links ausgeliefert
   (Standard fünf Minuten). Vertrauliche Dateien verlangen beim Download
   zusätzlich ein gültiges Token mit `documents:read`. Links und Tokens gehören
   nicht in Tickets, Chats oder Logs; bei Rechteentzug wirken Prüfungen sofort.
-- Die Lastbegrenzung (Tiefe, Komplexität, Aliasse, Operationen, Payload,
-  Ausführungszeit und kostenbasierte Ratenlimits) ist standardmäßig aktiv und
-  über die `GRAPHQL_*`- und `OAUTH_*`-Variablen konfigurierbar. Introspection
-  ist standardmäßig deaktiviert.
+  Der Widerruf persönlicher Tokens, von OAuth-Tokens beziehungsweise Familien
+  oder von Clients widerruft zugehörige Downloadfreigaben automatisch.
+  Erfolgreiche Downloads werden erst nach Integritätsprüfung und
+  Streamvorbereitung auditiert; abgelaufene, widerrufene und Bearer-only-Fälle
+  verwenden die gespeicherte pseudonyme Grant-Zuordnung.
+- Die Lastbegrenzung (Tiefe, Komplexität, Aliasse, Operationen, roher Body und
+  Variablen, Ausführungszeit und kostenbasierte Ratenlimits je Client und
+  Identität) ist standardmäßig aktiv und über die `GRAPHQL_*`- und
+  `OAUTH_*`-Variablen konfigurierbar. Introspection ist standardmäßig
+  deaktiviert.
 - Die Tabellen für OAuth-Clients, Tokens, Autorisierungscodes und
   Downloadfreigaben sind Teil der regulären Datenbanksicherung. Vor einem
   Update sichern Sie Datenbank und MinIO-Objekte gemäß den allgemeinen

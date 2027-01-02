@@ -90,15 +90,20 @@ authentifizierte Zugänge mit ausdrücklicher Betreiberfreigabe aktiviert.
 ## Lastschutz und Octane
 
 - Tiefe (Standard 8), Komplexität (2500), Aliasse (40), Operationen (3),
-  Payload (32 KiB), Tokenanzahl (8000), Zeitraum (366 Tage), Seitengröße
-  (Standard 50, maximal 100) und Ausführungszeit (10 Sekunden) sind begrenzt.
+  roher HTTP-Body und Variablen (je 32 KiB), Tokenanzahl (8000), Zeitraum
+  (366 Tage), Seitengröße (Standard 50, maximal 100) und Ausführungszeit
+  (10 Sekunden) sind begrenzt.
 - Die Ratenbegrenzung ist kostenbasiert (Standard 10000 Komplexitätspunkte pro
-  Minute je Client und Identität) und liefert `X-RateLimit-*` sowie
-  `Retry-After`.
+  Minute je OAuth-Client und Identität beziehungsweise je persönlicher
+  Identität) und liefert `X-RateLimit-*` sowie `Retry-After`. Mehrere Tokens
+  derselben Identität und neue Access-Tokens nach Refresh teilen dasselbe
+  Budget.
 - Jede Anfrage erhält einen frischen `GraphqlRequestContext` mit eigener
   Authentifizierung, Zeitwächter und Request-Cache. Es gibt keinen statischen
   oder prozessweiten Zustand. Kalender- und Dokumentabfragen laden benötigte
-  Beziehungen gebündelt, um N+1-Abfragen zu vermeiden.
+  Beziehungen gebündelt und paginieren Listen bereits in der Datenbank, um
+  N+1-Abfragen zu vermeiden. Dienstkonten cachen ihre zugänglichen Gemeinden
+  pro Request.
 - Fehler werden über `GraphqlErrorFormatter` auf stabile Codes reduziert;
   interne Exception-Texte, Stacktraces, Tokens und Query-Inhalte gelangen nicht
   in Antworten oder Auditlogs. Ein Query-Log-Test belegt, dass Referenzabfragen

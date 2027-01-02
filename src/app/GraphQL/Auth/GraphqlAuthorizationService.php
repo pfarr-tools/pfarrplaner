@@ -18,6 +18,7 @@ use App\Calendar\Data\CalendarAccessContext;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\Location;
 use App\Models\Organization;
+use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
 use App\Services\OrganizationAccessService;
@@ -63,15 +64,21 @@ final class GraphqlAuthorizationService
     /**
      * Prüft die Sichtbarkeit eines Kalendereintrags einschließlich Organisationsgrenzen.
      */
-    public function canViewCalendarEntry(GraphqlAuthContext $auth, CalendarEntry $entry, CalendarAccessContext $context): bool
-    {
+    public function canViewCalendarEntry(
+        GraphqlAuthContext $auth,
+        CalendarEntry $entry,
+        CalendarAccessContext $context,
+        ?GraphqlRequestContext $requestContext = null,
+    ): bool {
         if (! $this->calendarAccess->canView($entry, $context)) {
             return false;
         }
         if (! $auth->isServiceAccount() || $auth->organization === null) {
             return true;
         }
-        $allowedCities = $this->organizationAccess->accessibleCityIds($auth->organization);
+        $allowedCities = $requestContext instanceof GraphqlRequestContext
+            ? $this->accessibleCityIdsForContext($requestContext)
+            : $this->organizationAccess->accessibleCityIds($auth->organization);
         if ($allowedCities === []) {
             return false;
         }
@@ -124,15 +131,21 @@ final class GraphqlAuthorizationService
     /**
      * Prüft die Sichtbarkeit eines Gottesdiensts einschließlich Organisationsgrenzen.
      */
-    public function canViewService(GraphqlAuthContext $auth, Service $service): bool
-    {
+    public function canViewService(
+        GraphqlAuthContext $auth,
+        Service $service,
+        ?GraphqlRequestContext $requestContext = null,
+    ): bool {
         if (! $auth->isServiceAccount() || $auth->organization === null) {
             return true;
         }
+        $allowedCities = $requestContext instanceof GraphqlRequestContext
+            ? $this->accessibleCityIdsForContext($requestContext)
+            : $this->organizationAccess->accessibleCityIds($auth->organization);
         $cityId = $service->city_id;
 
         return (is_int($cityId) || is_string($cityId))
-            && in_array((int) $cityId, $this->organizationAccess->accessibleCityIds($auth->organization), true);
+            && in_array((int) $cityId, $allowedCities, true);
     }
 
     /**
@@ -163,6 +176,60 @@ final class GraphqlAuthorizationService
         $context->remember('authorization.accessible_city_ids', $ids);
 
         return $ids;
+    }
+
+    /**
+     * Prüft, ob eine Person innerhalb des eigenen Orts- beziehungsweise Organisationsbereichs sichtbar ist.
+     */
+    public function canViewPersonForContext(GraphqlRequestContext $context, User $person): bool
+    {
+        $personKey = $person->getKey();
+        $personKeyText = is_int($personKey) || is_string($personKey) ? (string) $personKey : '';
+        $cacheKey = 'authorization.person.'.$personKeyText;
+        $cached = $context->cached($cacheKey);
+        if (is_bool($cached)) {
+            return $cached;
+        }
+        $viewer = $context->auth->user;
+        if ($viewer instanceof User) {
+            $viewerKey = $viewer->getKey();
+            $viewerKeyText = is_int($viewerKey) || is_string($viewerKey) ? (string) $viewerKey : '';
+            if ($viewer->isAdmin === true
+                || $viewer->isSuperAdmin === true
+                || ($viewerKeyText !== '' && $viewerKeyText === $personKeyText)) {
+                $context->remember($cacheKey, true);
+
+                return true;
+            }
+        }
+        $allowedCities = $this->accessibleCityIdsForContext($context);
+        if ($allowedCities === []) {
+            $context->remember($cacheKey, false);
+
+            return false;
+        }
+        $personCities = [];
+        if ($person->relationLoaded('cities')) {
+            $cities = $person->getRelation('cities');
+            if (is_iterable($cities)) {
+                foreach ($cities as $city) {
+                    $cityId = $city instanceof City ? $city->getKey() : null;
+                    if (is_int($cityId) || is_string($cityId)) {
+                        $personCities[] = (int) $cityId;
+                    }
+                }
+            }
+        } else {
+            foreach ($person->cities()->pluck('cities.id') as $cityId) {
+                if (is_int($cityId) || is_string($cityId)) {
+                    $personCities[] = (int) $cityId;
+                }
+            }
+        }
+        $visible = array_intersect($personCities, $allowedCities) !== [];
+        $context->remember($cacheKey, $visible);
+
+        return $visible;
     }
 
     /**

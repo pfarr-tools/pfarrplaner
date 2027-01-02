@@ -265,6 +265,219 @@ final class GraphqlCalendarQueryFeatureTest extends TestCase
             ->assertOk()->assertJsonPath('data.organization', null);
     }
 
+    public function test_viewer_organization_and_participants_respect_scopes_and_visible_cities(): void
+    {
+        $cityA = City::factory()->createOne();
+        $cityB = City::factory()->createOne();
+        $admin = $this->graphqlUser([$cityA->id]);
+        $admin->cities()->syncWithoutDetaching([$cityA->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation Sichtbarkeit',
+            'legacy_city_id' => $cityA->id,
+        ]);
+        $location = Location::factory()->createOne(['city_id' => $cityA->id, 'name' => 'Ort']);
+        $visibleParticipant = $this->graphqlUser([$cityA->id], [
+            'first_name' => 'Sichtbar',
+            'last_name' => 'Person',
+        ]);
+        $foreignParticipant = $this->graphqlUser([$cityB->id], [
+            'first_name' => 'Fremd',
+            'last_name' => 'Person',
+        ]);
+        $this->graphqlService(
+            $cityA,
+            $location,
+            [$visibleParticipant, $foreignParticipant],
+            [],
+            null,
+            'Sichtbarkeitsgottesdienst',
+        );
+
+        $withoutOrgScope = $this->graphqlServiceAccountToken($admin, $organization, [
+            GraphqlScope::CALENDARS_READ,
+            GraphqlScope::SERVICES_READ,
+        ]);
+        $response = $this->graphqlRequest($withoutOrgScope, '
+            query {
+              viewer { organization { id name } }
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { participants { person { id displayName } } }
+              }
+              services(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { participants { person { id displayName } } }
+              }
+            }
+        ')->assertOk();
+        self::assertNull($response->json('data.viewer.organization'));
+        $content = (string) $response->getContent();
+        self::assertStringContainsString('Sichtbar Person', $content);
+        self::assertStringNotContainsString('Fremd Person', $content);
+
+        $withOrgScope = $this->graphqlServiceAccountToken($admin, $organization, [
+            GraphqlScope::ORGANIZATIONS_READ,
+        ]);
+        $this->graphqlRequest($withOrgScope, '{ viewer { organization { id name } } }')
+            ->assertOk()
+            ->assertJsonPath('data.viewer.organization.name', 'Organisation Sichtbarkeit');
+    }
+
+    public function test_services_query_is_database_paginated_and_query_count_is_constant(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $location = Location::factory()->createOne(['city_id' => $city->id, 'name' => 'Kirche']);
+        $tag = Tag::factory()->createOne(['name' => 'Gottesdienst']);
+        $participant = $this->graphqlUser([$city->id], ['first_name' => 'Anna', 'last_name' => 'Beispiel']);
+        $token = $this->graphqlPersonalToken($user, [
+            GraphqlScope::SERVICES_READ,
+            GraphqlScope::PLACES_READ,
+        ]);
+        $query = '
+            query {
+              services(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z", first: 2) {
+                nodes {
+                  id
+                  place { name cityName }
+                  participants { person { id displayName } role }
+                  tags { name }
+                }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+        ';
+        for ($index = 0; $index < 2; $index++) {
+            $this->graphqlService(
+                $city,
+                $location,
+                [$participant],
+                [$tag],
+                CarbonImmutable::parse('2026-06-14 08:30:00', 'Europe/Berlin')->addDays($index),
+                'Gottesdienst '.$index,
+            );
+        }
+        $firstQueries = $this->selectQueries($token, $query);
+        $firstCount = count($firstQueries);
+        self::assertTrue(
+            array_filter(
+                $firstQueries,
+                static fn (string $sql): bool => str_contains(strtolower($sql), 'calendar_entries')
+                    && preg_match('/\blimit\s+\d+/i', $sql) === 1,
+            ) !== [],
+            'Die Datenbankabfrage muss limit/offset enthalten.',
+        );
+        self::assertSame(
+            [],
+            array_filter($firstQueries, static fn (string $sql): bool => str_contains(strtolower($sql), 'from "funerals"')),
+            'Die GraphQL-Abfrage darf keine ungenutzten Standardrelationen laden.',
+        );
+
+        for ($index = 2; $index < 6; $index++) {
+            $this->graphqlService(
+                $city,
+                $location,
+                [$participant],
+                [$tag],
+                CarbonImmutable::parse('2026-06-14 08:30:00', 'Europe/Berlin')->addDays($index),
+                'Gottesdienst '.$index,
+            );
+        }
+        $secondCount = count($this->selectQueries($token, $query));
+        self::assertGreaterThan(0, $firstCount);
+        self::assertSame($firstCount, $secondCount);
+    }
+
+    public function test_service_account_and_private_access_do_not_issue_n_plus_one_queries(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
+        $query = '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { title participants { person { displayName } } }
+              }
+            }
+        ';
+        for ($index = 0; $index < 2; $index++) {
+            $entry = $this->calendarEntry([$city->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Privat '.$index]);
+            $entry->users()->attach($user->id, ['role' => 'participant']);
+            $entry->users()->attach($this->graphqlUser([$city->id])->id, ['role' => 'participant']);
+        }
+        $firstPrivateCount = count($this->selectQueries($token, $query));
+        for ($index = 2; $index < 6; $index++) {
+            $entry = $this->calendarEntry([$city->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Privat '.$index]);
+            $entry->users()->attach($user->id, ['role' => 'participant']);
+            $entry->users()->attach($this->graphqlUser([$city->id])->id, ['role' => 'participant']);
+        }
+        $secondPrivateCount = count($this->selectQueries($token, $query));
+        self::assertGreaterThan(0, $firstPrivateCount);
+        self::assertSame($firstPrivateCount, $secondPrivateCount);
+
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation N+1',
+            'legacy_city_id' => $city->id,
+        ]);
+        $serviceToken = $this->graphqlServiceAccountToken($admin, $organization, [
+            GraphqlScope::CALENDARS_READ,
+            GraphqlScope::SERVICES_READ,
+        ]);
+        $serviceQuery = '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { title participants { person { displayName } } }
+              }
+              services(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { title participants { person { displayName } } }
+              }
+            }
+        ';
+        $serviceLocation = Location::factory()->createOne(['city_id' => $city->id, 'name' => 'Dienstort']);
+        for ($index = 0; $index < 2; $index++) {
+            $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, ['title' => 'Öffentlich '.$index]);
+            $this->graphqlService($city, $serviceLocation, [$this->graphqlUser([$city->id])], [], CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->addDays($index), 'Dienst '.$index);
+        }
+        $firstServiceCount = count($this->selectQueries($serviceToken, $serviceQuery));
+        for ($index = 2; $index < 6; $index++) {
+            $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, ['title' => 'Öffentlich '.$index]);
+            $this->graphqlService($city, $serviceLocation, [$this->graphqlUser([$city->id])], [], CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->addDays($index), 'Dienst '.$index);
+        }
+        $secondServiceCount = count($this->selectQueries($serviceToken, $serviceQuery));
+        self::assertGreaterThan(0, $firstServiceCount);
+        self::assertSame($firstServiceCount, $secondServiceCount);
+    }
+
+    /**
+     * Führt eine GraphQL-Abfrage aus und liefert die ausgeführten SELECT-Statements.
+     *
+     * @return list<string>
+     */
+    private function selectQueries(string $token, string $query): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->graphqlRequest($token, $query)->assertOk();
+        $entries = DB::getQueryLog();
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+        $result = [];
+        foreach ($entries as $entry) {
+            $sql = is_array($entry) && is_string($entry['query'] ?? null)
+                ? strtolower(ltrim($entry['query']))
+                : '';
+            if (str_starts_with($sql, 'select')) {
+                $result[] = $sql;
+            }
+        }
+
+        return $result;
+    }
+
     public function test_reference_queries_do_not_issue_domain_write_statements(): void
     {
         $city = City::factory()->createOne();

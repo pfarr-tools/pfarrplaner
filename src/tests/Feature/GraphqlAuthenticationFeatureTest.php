@@ -15,6 +15,7 @@ namespace Tests\Feature;
 
 use App\GraphQL\Auth\GraphqlScope;
 use App\Models\Places\City;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
 
@@ -93,6 +94,64 @@ final class GraphqlAuthenticationFeatureTest extends TestCase
         $user->forceFill(['is_locked' => true])->save();
         $this->graphqlRequest($freshToken, '{ apiVersion }')
             ->assertStatus(401);
+    }
+
+    public function test_scoped_graphql_tokens_are_rejected_by_existing_api_extranet_caldav_and_ics_paths(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id], ['email' => 'scoped-isolation@example.test']);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        DB::table('calendar_connections')->insert([
+            'user_id' => $user->getKey(),
+            'title' => 'Kalender',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $scopedToken = $this->graphqlPersonalToken($user, [
+            GraphqlScope::CALENDARS_READ,
+            GraphqlScope::DOCUMENTS_READ,
+        ]);
+        $wildcardToken = $user->createToken('Allgemein')->plainTextToken;
+        $legacyToken = 'legacy-token-compatible-'.$user->id;
+        $user->forceFill(['api_token' => hash('sha256', $legacyToken)])->save();
+
+        $this->flushHeaders();
+        $this->withToken($scopedToken)
+            ->getJson(route('api.cities.index'))
+            ->assertUnauthorized();
+        $this->flushHeaders();
+        $this->withToken($scopedToken)
+            ->patchJson(route('api.service.update', ['service' => $service->getKey()]), [])
+            ->assertUnauthorized();
+        $this->flushHeaders();
+        $this->withToken($scopedToken)
+            ->getJson('/extranet/user/sermons/headers')
+            ->assertUnauthorized();
+        $this->flushHeaders();
+        $this->withServerVariables([
+            'PHP_AUTH_USER' => 'scoped-isolation@example.test',
+            'PHP_AUTH_PW' => $scopedToken,
+        ])->call('OPTIONS', '/dav/')->assertUnauthorized();
+        $this->flushHeaders();
+        $this->get('/ical/private/Test/'.$scopedToken)->assertStatus(401);
+
+        $this->flushHeaders();
+        $this->withToken($wildcardToken)
+            ->getJson(route('api.cities.index'))
+            ->assertOk();
+        $this->flushHeaders();
+        $this->withToken($wildcardToken)
+            ->getJson('/extranet/user/sermons/headers')
+            ->assertOk();
+        $this->flushHeaders();
+        $this->withServerVariables([
+            'PHP_AUTH_USER' => 'scoped-isolation@example.test',
+            'PHP_AUTH_PW' => $wildcardToken,
+        ])->call('OPTIONS', '/dav/')->assertOk();
+        $this->flushHeaders();
+        $this->withToken($legacyToken)
+            ->getJson(route('api.cities.index'))
+            ->assertOk();
     }
 
     public function test_scope_matrix_enforces_default_deny(): void

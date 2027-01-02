@@ -102,6 +102,20 @@ class CalendarAccessService implements CalendarAccessEvaluator
         if ($context->userId === null) {
             return false;
         }
+        if ($entry->relationLoaded('users')) {
+            $users = $entry->getRelation('users');
+            if (is_iterable($users)) {
+                foreach ($users as $user) {
+                    $userId = $user instanceof User ? $user->getKey() : null;
+                    if ((is_int($userId) || is_string($userId))
+                        && (string) $userId === (string) $context->userId) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
 
         return $entry->users()->whereKey($context->userId)->exists();
     }

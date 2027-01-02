@@ -19,6 +19,7 @@ use App\Models\OAuthClient;
 use App\Models\OAuthRefreshToken;
 use App\Models\Organization;
 use App\Models\People\User;
+use App\Services\DocumentDownloadService;
 use App\Services\OrganizationAccessService;
 
 /**
@@ -41,7 +42,10 @@ final class OAuthClientService
     /**
      * Erzeugt den Dienst mit Organisationsberechtigungsprüfung.
      */
-    public function __construct(private readonly OrganizationAccessService $organizationAccess) {}
+    public function __construct(
+        private readonly OrganizationAccessService $organizationAccess,
+        private readonly DocumentDownloadService $downloads,
+    ) {}
 
     /**
      * Registriert einen benutzerverwalteten Client für Authorization Code mit PKCE.
@@ -174,16 +178,32 @@ final class OAuthClientService
     }
 
     /**
-     * Validiert Client-ID und optionales Secret für Token-Endpunkte.
+     * Validiert Client-ID, Auth-Methode und optionales Secret für Token-Endpunkte.
+     *
+     * Ohne explizit übermittelte Methode wird die registrierte Methode verwendet,
+     * damit interne Aufrufer kompatibel bleiben; die HTTP-Endpunkte übergeben
+     * die tatsächlich verwendete Methode immer explizit.
      */
-    public function authenticateClient(string $clientId, ?string $clientSecret): OAuthClient
+    public function authenticateClient(string $clientId, ?string $clientSecret, ?string $authMethod = null): OAuthClient
     {
         $client = OAuthClient::query()->where('client_id', $clientId)->first();
         if (! $client instanceof OAuthClient || ! $client->isUsable()) {
             throw new OAuthError(OAuthError::INVALID_CLIENT, 'Client ist ungültig.', 401);
         }
-        if ($client->isPublic()) {
+        $registeredMethod = $client->token_endpoint_auth_method;
+        $effectiveMethod = $authMethod ?? $registeredMethod;
+        if ($effectiveMethod !== $registeredMethod) {
+            throw new OAuthError(OAuthError::INVALID_CLIENT, 'Client ist ungültig.', 401);
+        }
+        if ($registeredMethod === self::AUTH_METHOD_NONE) {
+            if (is_string($clientSecret) && $clientSecret !== '') {
+                throw new OAuthError(OAuthError::INVALID_CLIENT, 'Client ist ungültig.', 401);
+            }
+
             return $client;
+        }
+        if ($registeredMethod !== self::AUTH_METHOD_BASIC && $registeredMethod !== self::AUTH_METHOD_POST) {
+            throw new OAuthError(OAuthError::INVALID_CLIENT, 'Client ist ungültig.', 401);
         }
         if (! is_string($clientSecret) || $clientSecret === '' || ! is_string($client->secret_hash)) {
             throw new OAuthError(OAuthError::INVALID_CLIENT, 'Client ist ungültig.', 401);
@@ -320,5 +340,9 @@ final class OAuthClientService
             ->where('oauth_client_id', $client->getKey())
             ->whereNull('revoked_at')
             ->update(['revoked_at' => $now]);
+        $clientId = $client->getKey();
+        if (is_int($clientId) || is_string($clientId)) {
+            $this->downloads->revokeForClient($clientId);
+        }
     }
 }

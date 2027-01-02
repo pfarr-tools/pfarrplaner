@@ -56,6 +56,11 @@ class DatabaseSchemaContractTest extends TestCase
             'offering_settlements',
             'offering_settlement_corrections',
             'funeral_availabilities',
+            'oauth_clients',
+            'oauth_authorization_codes',
+            'oauth_access_tokens',
+            'oauth_refresh_tokens',
+            'graphql_document_download_grants',
         ] as $table) {
             self::assertTrue(Schema::hasTable($table), 'Fehlende Tabelle: '.$table);
         }
@@ -90,6 +95,14 @@ class DatabaseSchemaContractTest extends TestCase
         self::assertTrue($this->hasUniqueIndex('calendar_dav_sync_snapshots', ['token']));
         self::assertTrue($this->hasUniqueIndex('offering_settlements', ['service_id', 'revision']));
         self::assertTrue($this->hasUniqueIndex('funeral_availabilities', ['absence_id', 'date']));
+        self::assertTrue($this->hasUniqueIndex('oauth_clients', ['client_id']));
+        self::assertTrue($this->hasUniqueIndex('oauth_authorization_codes', ['code_hash']));
+        self::assertTrue($this->hasUniqueIndex('oauth_access_tokens', ['token_hash']));
+        self::assertTrue($this->hasUniqueIndex('oauth_refresh_tokens', ['token_hash']));
+        self::assertTrue($this->hasUniqueIndex('graphql_document_download_grants', ['token_hash']));
+        self::assertTrue(Schema::hasColumn('oauth_access_tokens', 'family_id'));
+        self::assertTrue($this->hasIndex('oauth_access_tokens', ['family_id']));
+        self::assertTrue(Schema::hasColumn('oauth_clients', 'redirect_uris'));
         self::assertFalse(Schema::hasTable('days'));
         self::assertFalse(Schema::hasTable('city_day'));
         self::assertFalse(Schema::hasColumn('services', 'day_id'));
@@ -147,12 +160,47 @@ class DatabaseSchemaContractTest extends TestCase
             ['organization_relations', ['child_organization_id'], 'organizations'],
             ['funeral_availabilities', ['absence_id'], 'absences'],
             ['service_recurrence_exceptions', ['service_id'], 'services'],
+            ['oauth_authorization_codes', ['oauth_client_id'], 'oauth_clients'],
+            ['oauth_authorization_codes', ['user_id'], 'users'],
+            ['oauth_access_tokens', ['oauth_client_id'], 'oauth_clients'],
+            ['oauth_access_tokens', ['user_id'], 'users'],
+            ['oauth_refresh_tokens', ['oauth_client_id'], 'oauth_clients'],
+            ['oauth_refresh_tokens', ['user_id'], 'users'],
+            ['graphql_document_download_grants', ['document_artifact_id'], 'document_artifacts'],
         ] as [$table, $columns, $foreignTable]) {
             self::assertTrue(
                 $this->hasCascadeForeignKey($table, $columns, $foreignTable),
                 'Fehlender kaskadierender Fremdschlüssel: '.$table.' -> '.$foreignTable
             );
         }
+    }
+
+    /**
+     * OAuth- und Downloadtabellen besitzen die erwarteten Fremdschlüsselaktionen und Indizes.
+     */
+    public function test_oauth_and_download_foreign_keys_and_indexes(): void
+    {
+        foreach ([
+            ['oauth_clients', ['organization_id'], 'organizations', 'set null'],
+            ['oauth_clients', ['created_by_user_id'], 'users', 'set null'],
+            ['oauth_access_tokens', ['organization_id'], 'organizations', 'set null'],
+            ['graphql_document_download_grants', ['user_id'], 'users', 'set null'],
+            ['graphql_document_download_grants', ['oauth_client_id'], 'oauth_clients', 'set null'],
+            ['graphql_document_download_grants', ['organization_id'], 'organizations', 'set null'],
+        ] as [$table, $columns, $foreignTable, $action]) {
+            self::assertTrue(
+                $this->hasForeignKeyAction($table, $columns, $foreignTable, $action),
+                'Fehlender Fremdschlüssel: '.$table.'.'.implode(',', $columns).' -> '.$foreignTable,
+            );
+        }
+        self::assertTrue($this->hasIndex('oauth_clients', ['organization_id', 'active']));
+        self::assertTrue($this->hasIndex('oauth_authorization_codes', ['oauth_client_id', 'expires_at']));
+        self::assertTrue($this->hasIndex('oauth_access_tokens', ['oauth_client_id', 'expires_at']));
+        self::assertTrue($this->hasIndex('oauth_access_tokens', ['user_id', 'expires_at']));
+        self::assertTrue($this->hasIndex('oauth_refresh_tokens', ['oauth_client_id', 'family_id']));
+        self::assertTrue($this->hasIndex('oauth_refresh_tokens', ['user_id', 'expires_at']));
+        self::assertTrue($this->hasIndex('graphql_document_download_grants', ['document_artifact_id', 'expires_at']));
+        self::assertTrue($this->hasIndex('graphql_document_download_grants', ['user_id', 'expires_at']));
     }
 
     /**
@@ -283,14 +331,27 @@ class DatabaseSchemaContractTest extends TestCase
      */
     private function hasCascadeForeignKey(string $table, array $columns, string $foreignTable): bool
     {
+        return $this->hasForeignKeyAction($table, $columns, $foreignTable, 'cascade');
+    }
+
+    /**
+     * Prüft einen Fremdschlüssel mit der erwarteten Löschaktion auf die Zielspalte `id`.
+     *
+     * @param  string  $table  Tabelle mit dem Fremdschlüssel.
+     * @param  list<string>  $columns  Fremdschlüsselspalten.
+     * @param  string  $foreignTable  Referenzierte Tabelle.
+     * @param  string  $onDelete  Erwartete Löschaktion in Kleinschreibung.
+     */
+    private function hasForeignKeyAction(string $table, array $columns, string $foreignTable, string $onDelete): bool
+    {
         foreach (Schema::getForeignKeys($table) as $foreignKey) {
             $foreignColumns = $foreignKey['foreign_columns'] ?? [];
-            $onDelete = $foreignKey['on_delete'] ?? null;
+            $actual = $foreignKey['on_delete'] ?? null;
             if (($foreignKey['columns'] ?? []) === $columns
                 && ($foreignKey['foreign_table'] ?? null) === $foreignTable
                 && $foreignColumns === ['id']
-                && is_string($onDelete)
-                && strtolower($onDelete) === 'cascade') {
+                && is_string($actual)
+                && strtolower($actual) === $onDelete) {
                 return true;
             }
         }

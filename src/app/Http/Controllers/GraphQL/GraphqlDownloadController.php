@@ -55,10 +55,17 @@ final class GraphqlDownloadController extends Controller
         try {
             $stream = $this->artifacts->openVerifiedStream($target->artifact);
         } catch (RuntimeException) {
-            $this->audit->downloadRejected($target->auth, $target->artifact, 'integrity_failed', 409);
+            $this->audit->downloadRejected(
+                $target->auth,
+                $target->artifact,
+                'integrity_failed',
+                409,
+                $target->grant,
+            );
 
             return $this->rejectionResponse(409, 'integrity_failed', 'Die Datei ist nicht mehr integer.');
         }
+        $this->downloads->completeRedeem($target);
         $artifact = $target->artifact;
         $filename = $this->artifacts->downloadFilename($artifact);
         $headers = [

@@ -34,8 +34,11 @@ Validierungsmeldung abgelehnt.
   Der Zugang ist nicht dauerhaft an die anlegende Person gebunden; die
   Organisation bleibt auch nach einem Kontowechsel bestehen.
 - **Persönliche Sanctum-Tokens** für einfache Skripte: nur mit explizit
-  gewählten Lesescopes. Wildcard-Tokens (`*`), reine Kalenderfeed-Tokens
-  (`calendar:feed`) und Legacy-`api_token` werden von der GraphQL-API
+  gewählten Lesescopes; eine leere Auswahl wird abgelehnt. Diese Tokens sind
+  ausschließlich für GraphQL bestimmt und werden auf bestehenden API-,
+  Extranet-, CalDAV- und ICS-Pfaden abgelehnt. Wildcard-Tokens (`*`), reine
+  Kalenderfeed-Tokens (`calendar:feed`) und Legacy-`api_token` bleiben für die
+  bisherigen Pfade kompatibel, werden von der GraphQL-API aber weiterhin
   abgelehnt.
 
 Zulässig sind ausschließlich `calendars:read`, `services:read`,
@@ -53,15 +56,28 @@ Wildcards sind nicht vorgesehen.
   lokale Loopback-Adressen) und dürfen weder Fragmente noch Wildcards oder
   Zugangsdaten enthalten.
 - Client-Secrets werden nur einmal ausgegeben und als Hash gespeichert. Eine
-  Secret-Rotation widerruft bestehende Tokens und Autorisierungscodes des
-  Clients.
+  Secret-Rotation widerruft bestehende Tokens, Autorisierungscodes und
+  Downloadfreigaben des Clients.
+- `token_endpoint_auth_method` wird erzwungen: öffentliche Clients nutzen
+  `none`, vertrauliche Clients exakt `client_secret_basic` oder
+  `client_secret_post`; Mehrfachauthentifizierung und abweichende Methoden
+  werden abgelehnt. Credentials, Codes und Tokens werden an Token-, Revoke-
+  und Introspection-Endpunkten ausschließlich aus Authorization-Header
+  beziehungsweise Request-Body gelesen; Query-Parameter bleiben unberücksichtigt.
 - Access-Tokens sind standardmäßig 15 Minuten gültig, Refresh-Tokens 30 Tage
-  und Autorisierungscodes 5 Minuten. Refresh-Tokens werden bei jeder Nutzung
-  rotiert; die Wiederverwendung eines bereits verwendeten Tokens widerruft die
-  gesamte Token-Familie.
+  und Autorisierungscodes 5 Minuten. Codes und Refresh-Tokens werden in einer
+  Datenbanktransaktion mit Zeilensperre beziehungsweise atomarer
+  Verbrauchsmarkierung genau einmal eingelöst. Access- und Refresh-Tokens
+  tragen eine gemeinsame `family_id`; die Wiederverwendung eines verwendeten
+  Refresh-Tokens oder der Widerruf eines Grants widerruft die gesamte Familie
+  aller Access- und Refresh-Tokens.
+- Introspection meldet ein Token nur als aktiv, wenn Client, Konto,
+  Organisation, Scopes und Ablauf es für die GraphQL-API tatsächlich nutzbar
+  machen.
 - Client- und Token-Widerruf wirken sofort, weil die Authentifizierung pro
   Anfrage frisch aus der Datenbank auflöst. Secrets und Tokens werden nicht
-  protokolliert.
+  protokolliert; fehlgeschlagene Client-Authentifizierungen und ausdrückliche
+  Ablehnungen auf der Zustimmungsseite werden pseudonym auditiert.
 
 ## Effektive Berechtigung
 
@@ -115,11 +131,17 @@ bilden die Grundlage.
   `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer` und eine restriktive CSP.
 - Ausgabe, Einlösung und Ablehnung werden mit Client-/Konto-Zuordnung
-  auditiert, ohne URL oder Token zu protokollieren. Abgelaufene Links können
-  durch eine erneute autorisierte GraphQL-Abfrage ersetzt werden.
+  auditiert, ohne URL oder Token zu protokollieren. Der Erfolgs-Audit wird erst
+  nach erfolgreicher Integritätsprüfung und Streamvorbereitung geschrieben;
+  abgelaufene oder widerrufene Links auditieren die gespeicherte
+  Grant-Zuordnung, Bearer-only-Downloads ebenso die gespeicherte Zuordnung.
+  Downloadfreigaben werden beim Widerruf persönlicher Tokens, OAuth-Tokens
+  beziehungsweise deren Familien und beim Widerruf oder der Rotation von
+  Clients automatisch widerrufen. Abgelaufene Links können durch eine erneute
+  autorisierte GraphQL-Abfrage ersetzt werden.
 - Negative Tests decken manipulierte, abgelaufene, widerrufene und fremde
-  Links, Token-Widerruf, Rechteentzug zwischen Ausgabe und Einlösung,
-  Integritätsfehler und HTTPS-Zwang ab.
+  Links, Token- und Client-Widerruf, Rechteentzug zwischen Ausgabe und
+  Einlösung, Integritätsfehler, Auditreihenfolge und HTTPS-Zwang ab.
 
 ## Konsequenzen
 

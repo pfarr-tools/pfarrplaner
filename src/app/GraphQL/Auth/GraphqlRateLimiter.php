@@ -40,7 +40,10 @@ final class GraphqlRateLimiter
                 'reset' => time() + $windowSeconds,
             ];
         }
-        $key = 'graphql|'.$auth->bindingHash();
+        $key = 'graphql|'.hash('sha256', implode('|', [
+            $auth->client->client_id ?? 'personal',
+            $auth->subjectKey(),
+        ]));
         $attemptsValue = RateLimiter::attempts($key);
         $attempts = is_numeric($attemptsValue) ? max(0, (int) $attemptsValue) : 0;
         $normalizedCost = max(1, $cost);

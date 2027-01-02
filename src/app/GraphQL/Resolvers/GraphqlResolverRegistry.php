@@ -84,7 +84,10 @@ final class GraphqlResolverRegistry
 
             'Viewer.subjectType' => fn (mixed $source): string => $this->authSource($source)->subjectType(),
             'Viewer.scopes' => fn (mixed $source): array => $this->authSource($source)->scopeStrings(),
-            'Viewer.organization' => fn (mixed $source): ?Organization => $this->authSource($source)->organization,
+            'Viewer.organization' => fn (mixed $source, array $args, mixed $context): ?Organization => $this->viewerOrganization(
+                $this->authSource($source),
+                $this->requireContext($context),
+            ),
 
             'PageInfo.hasNextPage' => fn (mixed $source): bool => $this->boolMapValue($source, 'hasNextPage'),
             'PageInfo.endCursor' => fn (mixed $source): ?string => $this->nullableStringMapValue($source, 'endCursor'),
@@ -115,7 +118,10 @@ final class GraphqlResolverRegistry
             'CalendarEntry.seriesUid' => fn (mixed $source): ?string => $this->entrySource($source)->series_uuid,
             'CalendarEntry.recurrenceId' => fn (mixed $source): ?string => $this->entrySource($source)->recurrence_id,
             'CalendarEntry.isException' => fn (mixed $source): bool => (bool) $this->entrySource($source)->is_exception,
-            'CalendarEntry.participants' => fn (mixed $source): array => $this->entryParticipants($this->entrySource($source)),
+            'CalendarEntry.participants' => fn (mixed $source, array $args, mixed $context): array => $this->entryParticipants(
+                $this->entrySource($source),
+                $this->requireContext($context),
+            ),
             'CalendarEntry.places' => fn (mixed $source, array $args, mixed $context): array => $this->entryPlaces($this->entrySource($source), $this->requireContext($context)),
             'CalendarEntry.organizations' => fn (mixed $source, array $args, mixed $context): array => $this->entryOrganizations($this->entrySource($source), $this->requireContext($context)),
             'CalendarEntry.tags' => fn (mixed $source): array => $this->tagList($this->entrySource($source)->tags),
@@ -124,7 +130,10 @@ final class GraphqlResolverRegistry
             'CalendarEntryParticipant.role' => fn (mixed $source): string => $this->participantRole($source),
 
             'Person.id' => fn (mixed $source): string => $this->encodePersonId($this->userSource($source)),
-            'Person.displayName' => fn (mixed $source): string => $this->personDisplayName($this->userSource($source)),
+            'Person.displayName' => fn (mixed $source, array $args, mixed $context): string => $this->personDisplayName(
+                $this->userSource($source),
+                $this->requireContext($context),
+            ),
 
             'Service.id' => fn (mixed $source): string => $this->serviceId($this->serviceSource($source)),
             'Service.title' => fn (mixed $source): string => $this->stringOrEmpty($this->serviceSource($source)->title),
@@ -134,7 +143,10 @@ final class GraphqlResolverRegistry
             'Service.allDay' => fn (mixed $source): bool => (bool) $this->serviceSource($source)->is_allday,
             'Service.place' => fn (mixed $source, array $args, mixed $context): ?Location => $this->servicePlace($this->serviceSource($source), $this->requireContext($context)),
             'Service.organization' => fn (mixed $source, array $args, mixed $context): ?Organization => $this->serviceOrganization($this->serviceSource($source), $this->requireContext($context)),
-            'Service.participants' => fn (mixed $source): array => $this->serviceParticipants($this->serviceSource($source)),
+            'Service.participants' => fn (mixed $source, array $args, mixed $context): array => $this->serviceParticipants(
+                $this->serviceSource($source),
+                $this->requireContext($context),
+            ),
             'Service.tags' => fn (mixed $source): array => $this->tagList($this->serviceSource($source)->tags),
 
             'Place.id' => fn (mixed $source): string => $this->placeId($this->placeSource($source)),
@@ -207,7 +219,7 @@ final class GraphqlResolverRegistry
         $entries = $this->calendarQueries->query($query, $calendarContext, $first + 1, $offset, $descending);
         $visible = [];
         foreach ($entries as $entry) {
-            if ($this->authorization->canViewCalendarEntry($context->auth, $entry, $calendarContext)) {
+            if ($this->authorization->canViewCalendarEntry($context->auth, $entry, $calendarContext, $context)) {
                 $visible[] = $entry;
             }
         }
@@ -236,7 +248,7 @@ final class GraphqlResolverRegistry
             return null;
         }
 
-        return $this->authorization->canViewCalendarEntry($context->auth, $entry, $calendarContext) ? $entry : null;
+        return $this->authorization->canViewCalendarEntry($context->auth, $entry, $calendarContext, $context) ? $entry : null;
     }
 
     /**
@@ -271,12 +283,15 @@ final class GraphqlResolverRegistry
         $models = $this->calendarEvents->services(
             $query,
             $calendarContext,
-            null,
-            fn (Service $service): bool => $this->authorization->canViewService($context->auth, $service),
+            ['location', 'location.city', 'participants.cities', 'tags'],
+            $context->auth->isServiceAccount()
+                ? fn (Service $service): bool => $this->authorization->canViewService($context->auth, $service, $context)
+                : null,
             false,
             $first + 1,
             null,
             $offset,
+            false,
         );
         $list = array_values($models->all());
         $hasNext = count($list) > $first;
@@ -307,7 +322,7 @@ final class GraphqlResolverRegistry
             return null;
         }
 
-        return $this->authorization->canViewService($context->auth, $service) ? $service : null;
+        return $this->authorization->canViewService($context->auth, $service, $context) ? $service : null;
     }
 
     /**
@@ -432,14 +447,17 @@ final class GraphqlResolverRegistry
     }
 
     /**
-     * Liefert die Mitwirkenden eines Kalendereintrags aus vorgeladenen Beziehungen.
+     * Liefert die sichtbaren Mitwirkenden eines Kalendereintrags aus vorgeladenen Beziehungen.
      *
      * @return list<array{person: User, role: string}>
      */
-    private function entryParticipants(CalendarEntry $entry): array
+    private function entryParticipants(CalendarEntry $entry, GraphqlRequestContext $context): array
     {
         $result = [];
         foreach ($entry->users as $user) {
+            if (! $this->authorization->canViewPersonForContext($context, $user)) {
+                continue;
+            }
             $pivot = $user->getRelation('pivot');
             $role = $pivot instanceof Pivot ? $this->stringOrEmpty($pivot->getAttribute('role')) : '';
             $result[] = ['person' => $user, 'role' => $role !== '' ? $role : 'participant'];
@@ -498,14 +516,17 @@ final class GraphqlResolverRegistry
     }
 
     /**
-     * Liefert die Mitwirkenden eines Gottesdiensts.
+     * Liefert die sichtbaren Mitwirkenden eines Gottesdiensts.
      *
      * @return list<array{person: User, role: string}>
      */
-    private function serviceParticipants(Service $service): array
+    private function serviceParticipants(Service $service, GraphqlRequestContext $context): array
     {
         $result = [];
         foreach ($service->participants as $user) {
+            if (! $this->authorization->canViewPersonForContext($context, $user)) {
+                continue;
+            }
             $pivot = $user->getRelation('pivot');
             $role = $pivot instanceof Pivot ? $this->stringOrEmpty($pivot->getAttribute('category')) : '';
             $result[] = ['person' => $user, 'role' => $role !== '' ? $role : 'participant'];
@@ -1033,8 +1054,11 @@ final class GraphqlResolverRegistry
     /**
      * Erzeugt den freigegebenen Anzeigenamen einer Person ohne Kontakt- oder Kontodaten.
      */
-    private function personDisplayName(User $user): string
+    private function personDisplayName(User $user, GraphqlRequestContext $context): string
     {
+        if (! $this->authorization->canViewPersonForContext($context, $user)) {
+            throw GraphqlError::forbidden('Die Person ist für diesen Zugang nicht freigegeben.');
+        }
         $parts = [];
         foreach ([$user->title, $user->first_name, $user->last_name] as $part) {
             if (is_string($part) && trim($part) !== '') {
@@ -1043,6 +1067,24 @@ final class GraphqlResolverRegistry
         }
 
         return trim(implode(' ', $parts));
+    }
+
+    /**
+     * Liefert die gebundene Organisation eines Dienstkontos nur mit Organisations-Scope.
+     */
+    private function viewerOrganization(GraphqlAuthContext $auth, GraphqlRequestContext $context): ?Organization
+    {
+        if (! $auth->hasScope(GraphqlScope::ORGANIZATIONS_READ)) {
+            return null;
+        }
+        $organization = $auth->organization;
+        if (! $organization instanceof Organization) {
+            return null;
+        }
+
+        return $this->authorization->canViewOrganizationForContext($context, $organization)
+            ? $organization
+            : null;
     }
 
     /**

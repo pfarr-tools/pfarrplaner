@@ -28,8 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $secret_hash
  * @property string $token_endpoint_auth_method
  * @property list<string> $grant_types
- * @property list<string> $redirect_uris
- * @property list<string> $scopes
+ * @property list<string>|null $redirect_uris
+ * @property list<string>|null $scopes
  * @property int|null $organization_id
  * @property int|null $created_by_user_id
  * @property bool $active
@@ -126,11 +126,26 @@ class OAuthClient extends Model
     }
 
     /**
-     * Prüft, ob der Client aktiv und nicht widerrufen ist.
+     * Prüft, ob der Client aktiv, nicht widerrufen und konsistent konfiguriert ist.
      */
     public function isUsable(): bool
     {
-        return $this->active && $this->revoked_at === null;
+        return $this->active
+            && $this->revoked_at === null
+            && $this->hasConsistentCredentialConfiguration();
+    }
+
+    /**
+     * Prüft, ob Authentifizierungsmethode und Secret-Speicherung zusammenpassen.
+     */
+    public function hasConsistentCredentialConfiguration(): bool
+    {
+        if ($this->isPublic()) {
+            return $this->secret_hash === null;
+        }
+
+        return is_string($this->secret_hash)
+            && preg_match('/^[a-f0-9]{64}$/', $this->secret_hash) === 1;
     }
 
     /**
@@ -164,7 +179,9 @@ class OAuthClient extends Model
      */
     public function allowedScopes(): array
     {
-        return array_values(array_filter($this->scopes, 'is_string'));
+        $scopes = $this->scopes;
+
+        return is_array($scopes) ? array_values(array_filter($scopes, 'is_string')) : [];
     }
 
     /**
@@ -174,6 +191,8 @@ class OAuthClient extends Model
      */
     public function allowedRedirectUris(): array
     {
-        return array_values(array_filter($this->redirect_uris, 'is_string'));
+        $uris = $this->redirect_uris;
+
+        return is_array($uris) ? array_values(array_filter($uris, 'is_string')) : [];
     }
 }

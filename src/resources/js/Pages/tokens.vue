@@ -88,6 +88,42 @@
                     name="newTokenTitle"
                 />
                 <div class="mb-3">
+                    <label class="form-label">Verwendungszweck</label>
+                    <div class="form-check">
+                        <input
+                            id="token-type-graphql"
+                            v-model="tokenType"
+                            class="form-check-input"
+                            type="radio"
+                            value="graphql"
+                        />
+                        <label
+                            class="form-check-label"
+                            for="token-type-graphql"
+                        >
+                            GraphQL-Lesetoken mit ausgewählten Lesescopes
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input
+                            id="token-type-general"
+                            v-model="tokenType"
+                            class="form-check-input"
+                            type="radio"
+                            value="general"
+                        />
+                        <label
+                            class="form-check-label"
+                            for="token-type-general"
+                        >
+                            Allgemeines API-Token (Wildcard, zum Beispiel für CalDAV)
+                        </label>
+                    </div>
+                </div>
+                <div
+                    v-if="tokenType === 'graphql'"
+                    class="mb-3"
+                >
                     <fieldset>
                         <legend>Lesescopes für die externe GraphQL-API</legend>
                         <div
@@ -173,6 +209,7 @@ export default {
     data() {
         return {
             newTokenTitle: '',
+            tokenType: 'graphql',
             selectedScopes: ['calendars:read'],
         }
     },
@@ -204,7 +241,11 @@ export default {
         addToken() {
             this.$inertia.post(
                 route('tokens.create'),
-                { title: this.newTokenTitle, scopes: this.selectedScopes },
+                {
+                    title: this.newTokenTitle,
+                    token_type: this.tokenType,
+                    scopes: this.tokenType === 'graphql' ? this.selectedScopes : [],
+                },
                 { preserveState: false },
             )
         },

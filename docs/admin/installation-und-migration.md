@@ -1159,12 +1159,15 @@ Für den Betreiber sind folgende Schritte verbindlich:
    `API_TOKEN_ROTATION_GRACE_MINUTES=10080` entspricht sieben Tagen. Kürzere
    Fenster erhöhen das Risiko, dass noch nicht umgestellte Clients brechen.
 4. Externe Clients auf das Bearer-Token aus dem Rotations-Header umstellen.
-   DAV-Clients, die keine Antwort-Header verarbeiten können, müssen ihr
-   Zugangsdaten vor Ablauf der Frist im Tokenbereich des Profils (**Sicherheit →
-   Tokens verwalten**) manuell auf ein persönliches Sanctum-Token umstellen.
+   DAV-Clients, die keine Antwort-Header verarbeiten können, benötigen vor
+   Ablauf der Frist ein allgemeines persönliches Wildcard-Token. Dieses kann im
+   Tokenbereich des Profils (**Sicherheit → Tokens verwalten**) ausdrücklich
+   über den Verwendungszweck **Allgemeines API-Token (Wildcard)** angelegt
+   werden; GraphQL-Lesetokens mit ausgewählten Scopes werden für API-, DAV-
+   und ICS-Pfade abgelehnt.
 5. Nach Ablauf der Frist prüfen, dass der Legacy-Wert mit HTTP 401 abgelehnt
-   wird und persönliche Tokens weiterhin funktionieren. Erst danach darf
-   `users.api_token` als dauerhaft nicht mehr genutzte Spalte betrachtet
+   wird und allgemeine persönliche Tokens weiterhin funktionieren. Erst danach
+   darf `users.api_token` als dauerhaft nicht mehr genutzte Spalte betrachtet
    werden.
 
 `API_TOKEN_ROTATION_ENABLED=false` deaktiviert die automatische Rotation und
@@ -1177,16 +1180,17 @@ ausgestellten persönlichen Tokens nicht zurück.
 #### CalDAV und iCalendar-Feeds im Betrieb
 
 CalDAV-Clients melden sich unter `/dav/` per HTTP Basic mit der E-Mail-Adresse
-des offiziellen Kalenderkontos und einem persönlichen Sanctum-Token als
-Passwort an. Kontopasswörter werden nicht akzeptiert. Bestehende Legacy-Tokens
-bleiben bis zum Ablauf der Gnadenfrist gemäß den Regeln der Tokenrotation
-gültig; DAV-Clients sollten rechtzeitig auf ein persönliches Token aus dem
-Tokenbereich des Profils (**Sicherheit → Tokens verwalten**) umgestellt werden.
-iCalendar-Feeds enthalten ihren eigenen persönlichen Token direkt im Link.
+des offiziellen Kalenderkontos und einem allgemeinen persönlichen
+Sanctum-Token (Wildcard) als Passwort an. Kontopasswörter werden nicht
+akzeptiert. Bestehende Legacy-Tokens bleiben bis zum Ablauf der Gnadenfrist
+gemäß den Regeln der Tokenrotation gültig. Persönliche GraphQL-Lesetokens mit
+ausgewählten Scopes werden an `/dav/` abgelehnt.
+iCalendar-Feeds enthalten ihren eigenen Token direkt im Link.
 
 Kalenderfeed-Tokens mit der Fähigkeit `calendar:feed` sind ausschließlich für
 die ICS-Links unter `/ical/...` bestimmt; an `/dav/` werden sie wie ein
-ungültiges Zugangsdatum mit HTTP 401 abgelehnt. Die DAV-Antworten kündigen mit
+ungültiges Zugangsdatum mit HTTP 401 abgelehnt. Persönliche GraphQL-Lesetokens
+werden auch an ICS-Links abgelehnt. Die DAV-Antworten kündigen mit
 `DAV: 1, calendar-access, sync-collection` ausschließlich die implementierte
 Read-only-Teilmenge an. Kalender-Collections liefern ein stabiles,
 URI-förmiges `DAV:sync-token`; Clients können dieses aus einem `PROPFIND`
@@ -1684,8 +1688,14 @@ Die externen Lesezugriffe laufen über `POST /api/graphql/v1` und die
 OAuth-Endpunkte unter `/oauth/...`; sie sind von der internen API getrennt und
 erfordern ausschließlich Lesescopes. Die Migration
 `2027_01_03_000000_create_graphql_oauth_tables` legt die Tabellen für Clients,
-Autorisierungscodes, Tokens und Downloadfreigaben an. Diese Tabellen gehören
+Autorisierungscodes, Tokens und Downloadfreigaben an; die Migration
+`2027_01_03_000001_add_family_id_to_oauth_access_tokens` ordnet Access-Tokens
+derselben Token-Familie wie ihre Refresh-Tokens zu. Diese Tabellen gehören
 zur Datenbanksicherung; Secrets und Tokens werden nur gehasht gespeichert.
+Persönliche GraphQL-Lesetokens gelten nur für GraphQL und werden auf
+bestehenden API-, Extranet-, CalDAV- und ICS-Pfaden abgelehnt; bestehende
+Wildcard- und Legacy-Tokens bleiben dort kompatibel. Eine leere Scope-Auswahl
+in der Tokenverwaltung ist unzulässig.
 Vor der Übernahme sichern Sie Datenbank und MinIO, prüfen die Wiederherstellung
 und halten das vorherige Image bereit. Ein Rückfall erfolgt über die
 verifizierte Sicherung und das vorherige Image.
@@ -1705,8 +1715,15 @@ Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
   `OAUTH_REFRESH_TOKEN_TTL_SECONDS` (Standard `2592000`),
   `OAUTH_AUTHORIZATION_CODE_TTL_SECONDS` (Standard `300`)
 
-Die Download-URLs müssen im Produktivbetrieb über HTTPS erreichbar sein und
-dürfen nicht in gemeinsam genutzten Caches oder Logs landen. Eine Aktivierung
+`GRAPHQL_MAX_PAYLOAD_BYTES` begrenzt sowohl den rohen HTTP-Body vor der
+JSON-Dekodierung als auch die JSON-kodierten Variablen; Überschreitungen
+werden mit HTTP 413 abgelehnt. OAuth-Endpunkte lesen Credentials und
+Tokenparameter ausschließlich aus Header beziehungsweise Body; Query-Parameter
+werden nicht ausgewertet. Die Download-URLs müssen im Produktivbetrieb über
+HTTPS erreichbar sein und dürfen nicht in gemeinsam genutzten Caches oder Logs
+landen. Downloadfreigaben werden beim Widerruf der zugehörigen Tokens,
+Token-Familien oder Clients automatisch widerrufen; Erfolgs-Audits entstehen
+erst nach Integritätsprüfung und Streamvorbereitung. Eine Aktivierung
 von Introspection oder reinen Bearer-Downloadlinks ist eine bewusste
 Sicherheitsentscheidung und sollte nur temporär erfolgen. Die fachliche
 Dokumentation steht im Technischen Handbuch unter

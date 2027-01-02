@@ -59,6 +59,14 @@ else
     tests/Feature/SoftDeleteFeatureTest.php
     tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php
     tests/Feature/LegacyRecurrenceExceptionIntegrationFeatureTest.php
+    tests/Feature/GraphqlAuthenticationFeatureTest.php
+    tests/Feature/GraphqlCalendarQueryFeatureTest.php
+    tests/Feature/GraphqlDocumentDownloadFeatureTest.php
+    tests/Feature/GraphqlIntegrationsManagementFeatureTest.php
+    tests/Feature/GraphqlLimitsSecurityFeatureTest.php
+    tests/Feature/GraphqlSchemaContractFeatureTest.php
+    tests/Feature/OAuthFlowFeatureTest.php
+    tests/Feature/OAuthConcurrencyFeatureTest.php
   )
 fi
 

@@ -87,9 +87,9 @@ Eine Sitzung endet außerdem automatisch nach längerer Untätigkeit oder späte
 
 Unter **API-Tokens** wählen Sie **Tokens verwalten**. Die Tokenverwaltung öffnet eine eigene Seite, auf der Sie Ihre persönlichen Zugangstokens sehen, neue Tokens anlegen und einzelne Tokens löschen (widerrufen) können.
 
-Ein Token wird nur direkt nach dem Anlegen einmal vollständig angezeigt. Kopieren Sie es dann an einen sicheren Ort; später lässt es sich nicht mehr anzeigen. Behandeln Sie Tokens wie Zugangsschlüssel und widerrufen Sie Tokens, die Sie nicht mehr benötigen oder die abhandengekommen sind. Persönliche Tokens werden zum Beispiel für die CalDAV-Anmeldung in Outlook oder für externe API-Clients verwendet.
+Ein Token wird nur direkt nach dem Anlegen einmal vollständig angezeigt. Kopieren Sie es dann an einen sicheren Ort; später lässt es sich nicht mehr anzeigen. Behandeln Sie Tokens wie Zugangsschlüssel und widerrufen Sie Tokens, die Sie nicht mehr benötigen oder die abhandengekommen sind. Bestehende allgemeine Wildcard-Tokens und Legacy-Tokens bleiben für die bisherigen internen API- und CalDAV-Pfade gültig.
 
-Für die externe Lese-Schnittstelle können Sie beim Anlegen Lesescopes auswählen, etwa **Kalendereinträge lesen** oder **Gottesdienste lesen**. Diese Tokens dürfen ausschließlich lesen und nur die ausgewählten Bereiche. Ein Token ohne ausdrücklich gewählte Lesescopes funktioniert nicht für die externe GraphQL-Schnittstelle.
+Für die externe Lese-Schnittstelle wählen Sie den Verwendungszweck **GraphQL-Lesetoken** und mindestens einen Lesescope aus, etwa **Kalendereinträge lesen** oder **Gottesdienste lesen**. Diese Tokens dürfen ausschließlich lesen und nur die ausgewählten Bereiche; auf internen API-, Extranet-, CalDAV- und ICS-Pfaden werden sie abgelehnt. Eine leere Auswahl ist nicht zulässig und erzeugt kein Wildcard-Token. Für CalDAV oder die internen API-Pfade wählen Sie ausdrücklich **Allgemeines API-Token (Wildcard)**; diese bewusste Auswahl erzeugt ein Token mit allen Fähigkeiten.
 
 Über den Link **OAuth-Clients und Organisationen verwalten** auf der Token-Seite öffnen Sie die Integrationsverwaltung. Dort legen Sie eigene Anwendungen für delegierte Lesezugriffe an, sehen deren Client-Kennung und können Secrets rotieren oder Zugriffe widerrufen. Das Secret wird nur einmal angezeigt. Als Administratorin oder Administrator können Sie dort außerdem organisationsbezogene Integrationen für Ihre zuständigen Organisationen verwalten; diese Zugänge sind an die Organisation und nicht an eine einzelne Person gebunden.
 
@@ -142,10 +142,13 @@ Wählen Sie vor allem die Informationen, die Sie nach dem Anmelden sofort brauch
 Sie können externe Kalender mit Pfarrplaner verbinden. Für Outlook weist Pfarrplaner auf das Add-in **Outlook CalDav Synchronizer** hin.
 
 Für die **CalDAV-Synchronisation** verwenden Sie als Benutzername die
-E-Mail-Adresse Ihres Kontos und als Passwort ein **persönliches Sanctum-Token**.
-Ein normales Kontopasswort wird nicht akzeptiert. Das Token legen Sie in der
-Tokenverwaltung unter **Einstellungen → Sicherheit → Tokens verwalten** an; es
-wird nur einmal angezeigt. Behandeln Sie es wie einen Zugangsschlüssel und
+E-Mail-Adresse Ihres Kontos und als Passwort ein **allgemeines persönliches
+Sanctum-Token** (Wildcard-Token). Ein ausschließlich für GraphQL bestimmtes
+Lesetoken mit ausgewählten Scopes wird für CalDAV nicht akzeptiert. Ein
+normales Kontopasswort wird nicht akzeptiert. Das allgemeine Token legen Sie in
+der Tokenverwaltung unter **Einstellungen → Sicherheit → Tokens verwalten**
+ausdrücklich mit dem Verwendungszweck **Allgemeines API-Token (Wildcard)** an;
+es wird nur einmal angezeigt. Behandeln Sie es wie einen Zugangsschlüssel und
 widerrufen Sie es dort, wenn es abhandengekommen ist.
 
 Für einen **Kalenderlink (iCalendar-Feed)** klicken Sie auf der

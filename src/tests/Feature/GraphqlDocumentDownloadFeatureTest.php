@@ -18,7 +18,6 @@ use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Support\GraphqlIdCodec;
 use App\Models\DocumentArtifact;
 use App\Models\GraphqlDocumentDownloadGrant;
-use App\Models\OAuthAccessToken;
 use App\Models\Organization;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -29,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
 
@@ -269,10 +269,122 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.document', null);
 
-        OAuthAccessToken::query()->update(['revoked_at' => now()]);
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
         $this->flushHeaders();
-        $this->withToken($accessToken)->get($url)->assertStatus(401);
+        $this->withHeaders([
+            'Authorization' => 'Basic '.base64_encode($registration->client->client_id.':'.$secret),
+        ])->postJson(route('oauth.revoke'), ['token' => $accessToken])->assertOk();
+        self::assertNotNull($grant->refresh()->revoked_at);
+        $this->flushHeaders();
+        $this->withToken($accessToken)->get($url)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
         self::assertSame(1, DB::table('oauth_clients')->where('id', $registration->client->id)->count());
+    }
+
+    public function test_personal_token_deletion_revokes_download_grants(): void
+    {
+        [$user, , , $artifact, $token] = $this->documentScenario();
+        $url = $this->issueDownloadUrl($token, $artifact);
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $personal = PersonalAccessToken::findToken($token);
+        self::assertNotNull($personal);
+        $this->flushHeaders();
+        $this->actingAs($user)->delete(route('tokens.destroy', ['token' => $personal->id]))
+            ->assertRedirect(route('tokens.index'));
+        self::assertNotNull($grant->refresh()->revoked_at);
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
+    }
+
+    public function test_integrity_failure_is_not_audited_as_successful_redemption(): void
+    {
+        [, , , $artifact, $token] = $this->documentScenario();
+        $url = $this->issueDownloadUrl($token, $artifact);
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        Storage::put($artifact->path, 'Manipuliert');
+        $logs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$logs): void {
+            $logs[] = serialize([$event->level, $event->message, $event->context]);
+        });
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)
+            ->assertStatus(409)
+            ->assertHeader('X-Download-Rejection', 'integrity_failed');
+        $serialized = implode("\n", $logs);
+        self::assertStringContainsString('integrity_failed', $serialized);
+        self::assertStringNotContainsString('api.graphql.download.redeemed', $serialized);
+        self::assertNull($grant->refresh()->redeemed_at);
+    }
+
+    public function test_expired_revoked_and_bearer_only_downloads_audit_the_stored_grant_assignment(): void
+    {
+        [$user, , , $artifact, $token] = $this->documentScenario();
+        $issuedLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$issuedLogs): void {
+            $issuedLogs[] = $event;
+        });
+        $url = $this->issueDownloadUrl($token, $artifact);
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $issuedContext = null;
+        foreach ($issuedLogs as $event) {
+            if ($event->message === 'api.graphql.download.issued') {
+                $issuedContext = $event->context;
+            }
+        }
+        self::assertIsArray($issuedContext);
+        self::assertNotEmpty($issuedContext['actor_ref'] ?? null);
+        self::assertNotEmpty($issuedContext['client_ref'] ?? null);
+
+        $grant->forceFill(['expires_at' => now()->subMinute()])->save();
+        $rejectedLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$rejectedLogs): void {
+            if ($event->message === 'api.graphql.download.rejected') {
+                $rejectedLogs[] = $event;
+            }
+        });
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)->assertStatus(410);
+        $expired = end($rejectedLogs);
+        self::assertNotFalse($expired);
+        self::assertSame($issuedContext['actor_ref'], $expired->context['actor_ref'] ?? null);
+        self::assertSame($issuedContext['client_ref'], $expired->context['client_ref'] ?? null);
+        $expiredActorRef = $expired->context['actor_ref'] ?? null;
+        self::assertIsString($expiredActorRef);
+        self::assertNotSame((string) $user->id, $expiredActorRef);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{16}$/', $expiredActorRef);
+        self::assertStringNotContainsString($token, serialize($expired->context));
+        self::assertStringNotContainsString($url, serialize($expired->context));
+
+        $city = City::factory()->createOne();
+        $bearerUser = $this->graphqlUser([$city->id]);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $bearerArtifact = $this->documentArtifact(
+            'Bearer-Inhalt',
+            ['allow_unauthenticated_download' => true],
+            'service',
+            $this->keyString($service->getKey()),
+            null,
+        );
+        $bearerToken = $this->graphqlPersonalToken($bearerUser, [GraphqlScope::DOCUMENTS_READ]);
+        config(['graphql.downloads.bearer_only_allowed' => true]);
+        $bearerUrl = $this->issueDownloadUrl($bearerToken, $bearerArtifact);
+        $redeemedLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$redeemedLogs): void {
+            if ($event->message === 'api.graphql.download.redeemed') {
+                $redeemedLogs[] = $event;
+            }
+        });
+        $this->flushHeaders();
+        $this->get($bearerUrl)->assertOk();
+        $redeemed = end($redeemedLogs);
+        self::assertNotFalse($redeemed);
+        self::assertNotEmpty($redeemed->context['actor_ref'] ?? null);
+        self::assertNotEmpty($redeemed->context['client_ref'] ?? null);
+        self::assertStringNotContainsString($bearerToken, serialize($redeemed->context));
+        self::assertStringNotContainsString($bearerUrl, serialize($redeemed->context));
     }
 
     /**

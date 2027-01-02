@@ -57,9 +57,24 @@ final class GraphqlTokenAuthenticator
             ->where('token_hash', hash('sha256', $token))
             ->with(['client', 'user', 'organization'])
             ->first();
-        if (! $accessToken instanceof OAuthAccessToken || ! $accessToken->isUsable()) {
+
+        return $accessToken instanceof OAuthAccessToken
+            ? $this->resolveOAuthAccessToken($accessToken)
+            : null;
+    }
+
+    /**
+     * Löst ein geladenes OAuth-Access-Token in einen gültigen GraphQL-Kontext auf.
+     *
+     * Dieselbe Prüfung wird für die Authentifizierung und für die ehrliche
+     * Aktivitätsauskunft des Introspection-Endpunkts verwendet.
+     */
+    public function resolveOAuthAccessToken(OAuthAccessToken $accessToken): ?GraphqlAuthContext
+    {
+        if (! $accessToken->isUsable()) {
             return null;
         }
+        $accessToken->loadMissing(['client', 'user', 'organization']);
         $client = $accessToken->client;
         if (! $client instanceof OAuthClient || ! $client->isUsable()) {
             return null;
@@ -68,7 +83,7 @@ final class GraphqlTokenAuthenticator
         if ($scopes === []) {
             return null;
         }
-        $clientScopes = GraphqlScope::knownScopes($client->scopes);
+        $clientScopes = GraphqlScope::knownScopes($client->allowedScopes());
         $effectiveScopes = [];
         foreach ($scopes as $scope) {
             if (in_array($scope, $clientScopes, true)) {
@@ -133,16 +148,19 @@ final class GraphqlTokenAuthenticator
             return null;
         }
         $abilities = $personal->abilities;
-        if (! is_array($abilities)) {
+        if (! is_array($abilities) || $abilities === []) {
             return null;
         }
         $rawAbilities = [];
         foreach ($abilities as $ability) {
-            if (is_string($ability)) {
-                $rawAbilities[] = $ability;
+            if (! is_string($ability)) {
+                return null;
             }
+            $rawAbilities[] = $ability;
         }
-        if (in_array('*', $rawAbilities, true) || in_array('calendar:feed', $rawAbilities, true)) {
+        if (in_array('*', $rawAbilities, true)
+            || in_array('calendar:feed', $rawAbilities, true)
+            || ! GraphqlScope::allAreKnown($rawAbilities)) {
             return null;
         }
         $scopes = GraphqlScope::knownScopes($rawAbilities);
