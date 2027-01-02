@@ -101,7 +101,10 @@ final class GraphqlTokenAuthenticator
                 return null;
             }
             $user = $accessToken->user;
-            if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
+            if (! $user instanceof User
+                || ! $user->isOfficialUser
+                || $user->isLocked
+                || ($user->two_factor_recovery_required_at ?? '') !== '') {
                 return null;
             }
 
@@ -168,7 +171,10 @@ final class GraphqlTokenAuthenticator
             return null;
         }
         $tokenable = $personal->tokenable;
-        if (! $tokenable instanceof User || ! $tokenable->isOfficialUser || $tokenable->isLocked) {
+        if (! $tokenable instanceof User
+            || ! $tokenable->isOfficialUser
+            || $tokenable->isLocked
+            || ($tokenable->two_factor_recovery_required_at ?? '') !== '') {
             return null;
         }
         $id = $personal->getKey();

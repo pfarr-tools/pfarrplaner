@@ -129,8 +129,10 @@ class TokenController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         Gate::authorize('update', $user);
-        $tokenId = $token->getKey();
-        $user->tokens()->where('id', $tokenId)->delete();
+        $ownedToken = $user->tokens()->whereKey($token->getKey())->first();
+        abort_unless($ownedToken instanceof PersonalAccessToken, 404);
+        $tokenId = $ownedToken->getKey();
+        $ownedToken->delete();
         if (is_int($tokenId) || is_string($tokenId)) {
             app(DocumentDownloadService::class)->revokeForPersonalToken($tokenId);
         }

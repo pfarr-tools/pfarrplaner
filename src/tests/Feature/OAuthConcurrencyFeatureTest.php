@@ -140,6 +140,31 @@ final class OAuthConcurrencyFeatureTest extends BaseTestCase
         self::assertSame(0, OAuthRefreshToken::query()->whereNull('revoked_at')->count());
     }
 
+    public function test_parallel_rate_limit_consumption_is_atomic(): void
+    {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Der Nebenläufigkeitstest benötigt die isolierte MariaDB-Testumgebung.');
+        }
+
+        $cacheDirectory = sys_get_temp_dir().'/pfarrplaner-rate-cache-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($cacheDirectory, 0700));
+        try {
+            $exitCodes = $this->runWorkers([
+                'mode' => 'rate_limit',
+                'client_id' => 'rate-limit-race-client',
+                'cache_path' => $cacheDirectory,
+                'cache_prefix' => 'graphql-rate-race-'.bin2hex(random_bytes(4)),
+                'limit' => 2,
+                'cost' => 1,
+            ], 4);
+        } finally {
+            File::deleteDirectory($cacheDirectory);
+        }
+
+        sort($exitCodes);
+        self::assertSame([0, 0, 10, 10], $exitCodes);
+    }
+
     /**
      * Erstellt Benutzer, öffentlichen Client und Redirect-URI für den Race-Test.
      *
@@ -162,10 +187,11 @@ final class OAuthConcurrencyFeatureTest extends BaseTestCase
     /**
      * Startet zwei PHP-Prozesse mit gemeinsamer Startbarriere.
      *
-     * @param  array<string, string>  $config  Worker-Konfiguration.
-     * @return list<int> Exit-Codes beider Prozesse.
+     * @param  array<string, mixed>  $config  Worker-Konfiguration.
+     * @param  int  $workerCount  Anzahl gleichzeitig gestarteter Prozesse.
+     * @return list<int> Exit-Codes aller Prozesse.
      */
-    private function runWorkers(array $config): array
+    private function runWorkers(array $config, int $workerCount = 2): array
     {
         $directory = sys_get_temp_dir().'/pfarrplaner-oauth-race-'.bin2hex(random_bytes(8));
         self::assertTrue(mkdir($directory, 0700));
@@ -176,7 +202,7 @@ final class OAuthConcurrencyFeatureTest extends BaseTestCase
         /** @var list<Process> $workers */
         $workers = [];
         try {
-            foreach ([0, 1] as $workerIndex) {
+            for ($workerIndex = 0; $workerIndex < $workerCount; $workerIndex++) {
                 $worker = new Process([
                     PHP_BINARY,
                     base_path('tests/Feature/Fixtures/ConcurrentOAuthTokenExchange.php'),
@@ -188,7 +214,10 @@ final class OAuthConcurrencyFeatureTest extends BaseTestCase
                 $worker->start();
                 $workers[] = $worker;
             }
-            $readyPaths = [$directory.'/ready-0', $directory.'/ready-1'];
+            $readyPaths = [];
+            for ($readyIndex = 0; $readyIndex < $workerCount; $readyIndex++) {
+                $readyPaths[] = $directory.'/ready-'.$readyIndex;
+            }
             $deadline = microtime(true) + 15;
             while (count(array_filter($readyPaths, 'is_file')) !== count($readyPaths)
                 && microtime(true) < $deadline) {

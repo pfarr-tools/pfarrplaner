@@ -127,6 +127,7 @@ class RecoverUserTwoFactor
             ])->save();
 
             $lockedTarget->disableTwoFactor();
+            $lockedTarget->revokeAccountCredentials(true, false);
             $lockedTarget->forceFill([
                 'two_factor_recovery_required_at' => now(),
                 'api_token' => hash('sha256', Str::random(60)),
@@ -151,8 +152,6 @@ class RecoverUserTwoFactor
                 ->table($sessionTable)
                 ->where('user_id', $lockedTarget->getKey())
                 ->delete();
-
-            $lockedTarget->tokens()->delete();
 
             return TwoFactorRecoveryAudit::query()->create([
                 'actor_user_id' => $lockedActor->getKey(),

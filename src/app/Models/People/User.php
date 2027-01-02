@@ -49,6 +49,7 @@ use App\Services\SettingsService;
 use App\Services\UserAccessService;
 use App\Services\UserCalendarConnectionService;
 use App\Services\UserCommentService;
+use App\Services\UserCredentialRevocationService;
 use App\Services\UserLeaveService;
 use App\Services\UserMergeService;
 use App\Services\UserParishService;
@@ -917,6 +918,20 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     public function updateCityPermissions($permissions, ?User $actingUser = null)
     {
         app(UserAccessService::class)->updateCityPermissions($this, $permissions, $actingUser);
+    }
+
+    /**
+     * Widerruft alle persönlichen, OAuth- und Download-Zugangsdaten dieses Kontos.
+     */
+    public function revokeAccountCredentials(
+        bool $deactivatePersonalClients = true,
+        bool $clearLegacyToken = true,
+    ): void {
+        app(UserCredentialRevocationService::class)->revokeAllForUser(
+            $this,
+            $deactivatePersonalClients,
+            $clearLegacyToken,
+        );
     }
 
     /**

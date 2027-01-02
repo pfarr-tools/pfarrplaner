@@ -1706,7 +1706,10 @@ Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
 - `GRAPHQL_MAX_QUERY_DEPTH`, `GRAPHQL_MAX_QUERY_COMPLEXITY`,
   `GRAPHQL_MAX_ALIASES`, `GRAPHQL_MAX_OPERATIONS`,
   `GRAPHQL_MAX_PAYLOAD_BYTES`, `GRAPHQL_MAX_TOKENS`,
-  `GRAPHQL_MAX_EXECUTION_SECONDS`, `GRAPHQL_RATE_LIMIT_MAX_COST`
+  `GRAPHQL_MAX_EXECUTION_SECONDS`, `GRAPHQL_RATE_LIMIT_MAX_COST`,
+  `GRAPHQL_RATE_LIMIT_WINDOW_SECONDS`,
+  `GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX`,
+  `GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX`
 - `GRAPHQL_INTROSPECTION_ENABLED` (Standard `false`)
 - `GRAPHQL_DOWNLOAD_TTL_SECONDS` (Standard `300`),
   `GRAPHQL_DOWNLOAD_REQUIRE_HTTPS` (Standard `true`),
@@ -1717,13 +1720,22 @@ Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
 
 `GRAPHQL_MAX_PAYLOAD_BYTES` begrenzt sowohl den rohen HTTP-Body vor der
 JSON-Dekodierung als auch die JSON-kodierten Variablen; Überschreitungen
-werden mit HTTP 413 abgelehnt. OAuth-Endpunkte lesen Credentials und
-Tokenparameter ausschließlich aus Header beziehungsweise Body; Query-Parameter
-werden nicht ausgewertet. Die Download-URLs müssen im Produktivbetrieb über
-HTTPS erreichbar sein und dürfen nicht in gemeinsam genutzten Caches oder Logs
-landen. Downloadfreigaben werden beim Widerruf der zugehörigen Tokens,
-Token-Familien oder Clients automatisch widerrufen; Erfolgs-Audits entstehen
-erst nach Integritätsprüfung und Streamvorbereitung. Eine Aktivierung
+werden mit HTTP 413 abgelehnt. Die beiden Fehlerschwellen
+`GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX` und
+`GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX` begrenzen fehlgeschlagene
+Authentifizierungen und strukturell ungültige Anfragen je Zeitfenster, damit
+Auditwarnungen nicht unbegrenzt anwachsen. OAuth-Endpunkte lesen Credentials
+und Tokenparameter ausschließlich aus Header beziehungsweise Body;
+Query-Parameter werden nicht ausgewertet. Die Download-URLs müssen im
+Produktivbetrieb über HTTPS erreichbar sein und dürfen nicht in gemeinsam
+genutzten Caches oder Logs landen. Die booleschen Download-Optionen akzeptieren
+auch übliche Zeichenketten wie `1`, `0`, `true` und `false`; ungültige Werte
+fallen auf den sicheren Standard zurück. Downloadfreigaben werden beim
+Widerruf der zugehörigen Tokens, Token-Familien oder Clients sowie bei
+Kontowiederherstellung, Zurücksetzen, Sperren, Löschen, Zusammenführen und
+Rechteänderungen automatisch widerrufen; eine fehlgeschlagene erneute
+Berechtigungsprüfung widerruft die konkrete Freigabe dauerhaft. Erfolgs-Audits
+entstehen erst nach Integritätsprüfung und Streamvorbereitung. Eine Aktivierung
 von Introspection oder reinen Bearer-Downloadlinks ist eine bewusste
 Sicherheitsentscheidung und sollte nur temporär erfolgen. Die fachliche
 Dokumentation steht im Technischen Handbuch unter

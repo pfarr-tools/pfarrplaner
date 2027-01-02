@@ -133,7 +133,9 @@ final class OAuthAuthorizationService
      */
     public function issueCode(AuthorizationRequestData $request, User $user): string
     {
-        if (! $user->isOfficialUser || $user->isLocked) {
+        if (! $user->isOfficialUser
+            || $user->isLocked
+            || ($user->two_factor_recovery_required_at ?? '') !== '') {
             throw new OAuthError(
                 OAuthError::ACCESS_DENIED,
                 'Dieses Konto ist nicht berechtigt.',

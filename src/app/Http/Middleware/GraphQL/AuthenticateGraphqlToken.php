@@ -14,8 +14,10 @@
 namespace App\Http\Middleware\GraphQL;
 
 use App\GraphQL\Auth\GraphqlAuthContext;
+use App\GraphQL\Auth\GraphqlRateLimiter;
 use App\GraphQL\Auth\GraphqlTokenAuthenticator;
 use App\GraphQL\Support\GraphqlAuditLogger;
+use App\Models\People\User;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +40,7 @@ final class AuthenticateGraphqlToken
     public function __construct(
         private readonly GraphqlTokenAuthenticator $tokens,
         private readonly GraphqlAuditLogger $audit,
+        private readonly GraphqlRateLimiter $rateLimiter,
     ) {}
 
     /**
@@ -47,6 +50,23 @@ final class AuthenticateGraphqlToken
     {
         $context = $this->tokens->authenticate($request->bearerToken());
         if (! $context instanceof GraphqlAuthContext) {
+            $rate = $this->rateLimiter->consumeInvalidAttempt('authentication', $request->ip() ?? '');
+            if ($rate['limited']) {
+                return new JsonResponse([
+                    'errors' => [[
+                        'message' => 'Zu viele fehlgeschlagene Authentifizierungsversuche.',
+                        'extensions' => ['code' => 'RATE_LIMITED'],
+                    ]],
+                ], 429, [
+                    'Retry-After' => (string) $rate['retryAfter'],
+                    'X-RateLimit-Limit' => (string) $rate['limit'],
+                    'X-RateLimit-Remaining' => '0',
+                    'X-RateLimit-Reset' => (string) $rate['reset'],
+                    'Cache-Control' => 'no-store, private',
+                    'Pragma' => 'no-cache',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
             $this->audit->authenticationFailed();
 
             $response = new JsonResponse([
@@ -64,6 +84,9 @@ final class AuthenticateGraphqlToken
             return $response;
         }
         $request->attributes->set(self::REQUEST_ATTRIBUTE, $context);
+        if ($context->user instanceof User) {
+            $request->setUserResolver(static fn () => $context->user);
+        }
 
         /** @var Response $response */
         $response = $next($request);

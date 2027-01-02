@@ -42,7 +42,7 @@ final class GraphqlDownloadController extends Controller
      */
     public function download(Request $request, string $token): Response
     {
-        if (config('graphql.downloads.require_https', true) === true && ! $request->secure()) {
+        if ($this->downloads->requireHttps() && ! $request->secure()) {
             $this->audit->downloadRejected(null, null, 'insecure_transport', 403);
 
             return $this->rejectionResponse(403, 'insecure_transport', 'Downloadlinks erfordern HTTPS.');

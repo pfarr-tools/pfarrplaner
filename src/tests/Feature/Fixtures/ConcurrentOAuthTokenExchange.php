@@ -10,12 +10,17 @@
  * @link https://github.com/pfarr-tools/pfarrplaner
  */
 
+use App\GraphQL\Auth\GraphqlAuthContext;
+use App\GraphQL\Auth\GraphqlRateLimiter;
 use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Auth\OAuthError;
 use App\GraphQL\Auth\OAuthTokenService;
+use App\Models\OAuthClient;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
 
 $applicationRoot = dirname(__DIR__, 3);
 require $applicationRoot.'/vendor/autoload.php';
@@ -41,6 +46,25 @@ if (! is_array($config)
     exit(2);
 }
 
+if ($config['mode'] === 'rate_limit') {
+    if (! is_string($config['cache_path'] ?? null)
+        || $config['cache_path'] === ''
+        || ! is_string($config['cache_prefix'] ?? null)
+        || $config['cache_prefix'] === '') {
+        fwrite(STDERR, "Invalid concurrent rate limit cache configuration.\n");
+        exit(2);
+    }
+    config([
+        'cache.default' => 'file',
+        'cache.stores.file.path' => $config['cache_path'],
+        'cache.prefix' => $config['cache_prefix'],
+    ]);
+    Facade::clearResolvedInstances();
+    app()->forgetInstance(RateLimiter::class);
+    app()->forgetInstance('cache.store');
+    app('cache')->purge('file');
+}
+
 DB::connection()->getPdo();
 if (file_put_contents($readyPath, 'ready', LOCK_EX) === false) {
     fwrite(STDERR, "Could not create worker readiness marker.\n");
@@ -57,6 +81,25 @@ if (! is_file($startPath)) {
 }
 
 try {
+    if ($config['mode'] === 'rate_limit') {
+        $limit = $config['limit'] ?? null;
+        $cost = $config['cost'] ?? null;
+        if (! is_numeric($limit) || ! is_numeric($cost)) {
+            fwrite(STDERR, "Invalid concurrent rate limit values.\n");
+            exit(2);
+        }
+        config(['graphql.limits.rate_limit_max_cost' => (int) $limit]);
+        $auth = new GraphqlAuthContext(
+            'personal_access',
+            1,
+            null,
+            new OAuthClient(['client_id' => $config['client_id']]),
+            null,
+            [],
+        );
+        $result = app(GraphqlRateLimiter::class)->consume($auth, (int) $cost);
+        exit(($result['limited'] ?? true) ? 10 : 0);
+    }
     $tokens = app(OAuthTokenService::class);
     if ($config['mode'] === 'code') {
         $tokens->exchangeAuthorizationCode(

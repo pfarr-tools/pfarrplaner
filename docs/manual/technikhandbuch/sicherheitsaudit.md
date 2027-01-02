@@ -523,12 +523,14 @@ Regressionstests benannt:
 | iCalendar-Feeds `ical/private/{name}/{token}`, `ical/gemeinden/{ids}/{token}`, `ical/urlaub/{user}/{token}`, `ical/export/{user}/{token}/{key}` | Token eines Kontos, Legacy-Rotation wird beachtet | Daten nur für das Token-Konto; widerrufene persönliche und Legacy-Tokens sowie persönliche GraphQL-Lesetokens werden abgelehnt; Feed-Tokens (`calendar:feed`) bleiben auf ICS beschränkt; Antworten tragen ETag und `Cache-Control: private, no-cache, must-revalidate` und beantworten `If-None-Match` mit 304 | `PublicLinksInventoryFeatureTest`, `LegacyApiTokenRotationCalendarFeatureTest`, `ICalFeatureTest`, `CalendarClientCompatibilityFeatureTest`, `GraphqlAuthenticationFeatureTest` |
 | Datei- und Bildpfade `files/{path}`, `image/{path}` | `files` nur signiert oder angemeldet mit Elternprüfung; `image` pfadgebunden lesend | Attachments sind nicht über bloße Verzeichnismanipulation geschützt; öffentliche Bilder werden nur mit ihrem bekannten Pfad ausgeliefert | `SecurityPublicAssetAccessFeatureTest` |
 | Technische öffentliche Schreibpfade `POST csrf-cookie`, `POST csp-report`, `POST error-feedback` | offen, fachlich begrenzt | Bootstrap, CSP-Meldungen und Fehlerfeedback ohne Objektänderung; Ratenbegrenzung wo vorgesehen | `RateLimitEndpointsFeatureTest`, `PublicLinksInventoryFeatureTest` |
-| GraphQL-Downloadlink `/api/graphql/v1/downloads/{token}` | opaker, kurzlebiger HMAC-signierter Grant (Standard 5 Minuten); vertrauliche Dateien zusätzlich Bearer mit `documents:read`; reine Bearer-Links nur nach ausdrücklicher Inhalts- und Betreiberfreigabe | Signatur, Ablauf, Widerruf, Kontextbindung und aktuelle Rechte werden bei Einlösung erneut geprüft; Datei wird verifiziert gestreamt; Audit erst nach Integritätsprüfung; Widerruf von Tokens/Familien/Clients invalidiert Grants automatisch | `GraphqlDocumentDownloadFeatureTest`, `OAuthFlowFeatureTest`, `OAuthConcurrencyFeatureTest` |
+| GraphQL-Downloadlink `/api/graphql/v1/downloads/{token}` | opaker, kurzlebiger HMAC-signierter Grant (Standard 5 Minuten); vertrauliche Dateien zusätzlich Bearer mit `documents:read`; reine Bearer-Links nur nach ausdrücklicher Inhalts- und Betreiberfreigabe | Signatur, Ablauf, Widerruf, Kontextbindung und aktuelle Rechte werden bei Einlösung erneut geprüft; eine fehlgeschlagene erneute Prüfung widerruft die konkrete Freigabe dauerhaft; Datei wird verifiziert gestreamt; Audit erst nach Integritätsprüfung; Widerruf von Tokens/Familien/Clients sowie Kontowiederherstellung, Zurücksetzen, Sperren, Löschen, Zusammenführen und Rechteänderungen invalidieren Grants automatisch | `GraphqlDocumentDownloadFeatureTest`, `OAuthFlowFeatureTest`, `OAuthConcurrencyFeatureTest`, `TwoFactorRecoveryFeatureTest`, `SuperAdminAccountControlsFeatureTest`, `UserMergeFeatureTest` |
 
 Die externen GraphQL-, OAuth- und Downloadpfade sind zusätzlich gegen
-Tokenvermischung, Ratenlimit-Umgehung über neue Tokens, parallele
-Code-/Refresh-Einlösung, Introspection-Fehlauskunft, Query-Credentials,
-Payload-Umgehung über große Variablen, N+1-Abfragen und Personenleckagen
+Tokenvermischung, Ratenlimit-Umgehung über neue Tokens, nicht-atomare
+Ratenlimit-Zählung, ungebremste Auditwarnungen bei ungültigen Anfragen,
+parallele Code-/Refresh-Einlösung, Introspection-Fehlauskunft,
+Query-Credentials, Payload-Umgehung über große Variablen, N+1-Abfragen,
+Filter- und Personenleckagen sowie IDOR auf fremde Token- und Grant-IDs
 abgesichert. Der Tokenbestand wird nur als Hash gespeichert; Auditlogs
 enthalten keine Tokens, Secrets, URLs, Query-Inhalte oder Roh-Personendaten.
 Tokenendpunkte lesen Zugangsdaten ausschließlich aus Authorization-Header oder

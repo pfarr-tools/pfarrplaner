@@ -163,8 +163,9 @@ curl -sS https://pfarrplaner.example/oauth/token \
 - Eine Secret-Rotation im Integrationsbereich widerruft alle bisherigen
   Tokens und Codes des Clients und zeigt das neue Secret einmalig an.
 - `POST /oauth/revoke` (RFC 7009) widerruft ein Access- oder Refresh-Token des
-  authentifizierten Clients; beim Refresh-Token wird die gesamte Token-Familie
-  widerrufen.
+  authentifizierten Clients unabhängig vom optionalen `token_type_hint`; sowohl
+  beim Access- als auch beim Refresh-Token wird die gesamte Token-Familie
+  einschließlich zugehöriger Downloadfreigaben widerrufen.
 - `POST /oauth/introspect` (RFC 7662) meldet `active: true` nur, wenn das Token
   auch für die GraphQL-API tatsächlich verwendbar ist: Client aktiv, Konto
   nicht gesperrt, Organisation aktiv, Scopes gültig und Token nicht
@@ -173,7 +174,10 @@ curl -sS https://pfarrplaner.example/oauth/token \
   widerrufen; das Widerrufen eines Grants widerruft dessen gesamte
   Token-Familie und die zugehörigen Downloadfreigaben. Das Löschen persönlicher
   Tokens erfolgt unter `/user/tokens` und widerruft ebenfalls zugehörige
-  Downloadfreigaben.
+  Downloadfreigaben. Kontowiederherstellung, Zurücksetzen, Sperren, Löschen
+  und Zusammenführen widerrufen alle persönlichen und OAuth-Tokens, offenen
+  Codes, persönlichen Clients und Downloadfreigaben; Rechteänderungen
+  widerrufen mindestens die zugehörigen Downloadfreigaben.
 - Ein ausdrückliches `decision=deny` auf der Zustimmungsseite sowie
   fehlgeschlagene Client-Authentifizierungen an Token-Endpunkten werden als
   Sicherheitsereignis mit pseudonymem Clientbezug protokolliert. Secrets,
@@ -243,9 +247,13 @@ Hinweise:
 - `first` ist standardmäßig 50 und höchstens 100. `after` ist der opake
   `endCursor` der vorherigen Seite.
 - Filter (Typen, Quelltypen, Gemeinden, Organisationen, Orte, Personen, Tags,
-  Status, Belegung) können die Autorisierung niemals erweitern.
-- `places` erfordert zusätzlich `places:read`, `organizations` zusätzlich
-  `organizations:read`.
+  Status, Belegung) können die Autorisierung niemals erweitern. `personIds`,
+  `placeIds` und `organizationIds` werden stillschweigend auf den sichtbaren
+  Geltungsbereich geschnitten; fremde IDs liefern keine Treffer und die
+  Gesamtzahl verrät deren Existenz nicht.
+- `placeIds` im Filter erfordert zusätzlich `places:read`, `organizationIds`
+  zusätzlich `organizations:read`; `places`, `organizations` und die
+  gleichnamigen Gottesdienstfelder benötigen denselben jeweiligen Scope.
 - Nicht sichtbare oder fremde Einzel-IDs liefern bei `calendarEntry(id)` `null`.
 
 ### Gottesdienste
@@ -368,8 +376,12 @@ ein Integritätsfehler erzeugt nur die Ablehnung. Abgelaufene oder widerrufene
 Links mit vorhandenem Grant sowie Bearer-only-Downloads auditieren die
 gespeicherte Grant-Zuordnung pseudonym. Downloadfreigaben werden beim
 Widerrufen des persönlichen Tokens, des OAuth-Tokens beziehungsweise seiner
-Familie oder des OAuth-Clients automatisch widerrufen. Abgelaufene Links können
-durch eine erneute autorisierte GraphQL-Abfrage ersetzt werden.
+Familie oder des OAuth-Clients sowie bei Kontowiederherstellung, Zurücksetzen,
+Sperren, Löschen, Zusammenführen und Rechteänderungen automatisch widerrufen.
+Scheitert die erneute Prüfung von Authentifizierung, Kontext, Scope oder
+Berechtigung beim Einlösen, wird die konkrete Freigabe dauerhaft widerrufen;
+ein abgelaufener Link kann durch eine erneute autorisierte GraphQL-Abfrage
+ersetzt werden.
 
 ## Fehlercodes
 
@@ -380,6 +392,8 @@ Fehler folgen der GraphQL-Struktur `errors[].extensions.code`:
 | `UNAUTHENTICATED` | Fehlender oder ungültiger Bearer-Token (HTTP 401) |
 | `FORBIDDEN` | Fehlender Lesescope oder fehlende Objektberechtigung |
 | `NOT_FOUND` | Reserviert für nicht offenlegbare Einzelressourcen |
+| `INVALID_REQUEST` | Ungültiger JSON- oder Request-Aufbau am Endpunkt (HTTP 400) |
+| `METHOD_NOT_ALLOWED` | Andere HTTP-Methode als POST am GraphQL-Endpunkt (HTTP 405) |
 | `INVALID_ARGUMENT` | Ungültige Argumente, Filter, Cursor oder Zeitraum |
 | `GRAPHQL_VALIDATION_FAILED` | Schema- oder Abfragevalidierungsfehler |
 | `GRAPHQL_PARSE_FAILED` | Syntaktischer Fehler |
@@ -406,9 +420,17 @@ Die Standardwerte stehen in `src/config/graphql.php` und sind über die
   der Datenbank mit Limit/Offset paginiert und laden nur benötigte Relationen
 - Ratenlimit 10000 Komplexitätspunkte pro Minute je OAuth-Client und Identität
   beziehungsweise je persönlicher Identität; mehrere Tokens und ein neues
-  Access-Token nach Refresh teilen dasselbe Budget
+  Access-Token nach Refresh teilen dasselbe Budget. Die Prüfung und Buchung
+  erfolgt unter einer verteilten Sperre atomar, sodass parallele Anfragen das
+  Budget nicht überschreiten (`GRAPHQL_RATE_LIMIT_WINDOW_SECONDS`).
+- Zusätzlich sind fehlgeschlagene Authentifizierungen je IP auf 60 pro Minute
+  (`GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX`) und strukturell ungültige Anfragen
+  je IP und Zugang auf 60 pro Minute (`GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX`)
+  begrenzt; darüber hinaus werden keine weiteren Auditwarnungen geschrieben
 - Introspection standardmäßig deaktiviert
-- Downloadlink-Laufzeit 300 Sekunden, HTTPS erforderlich
+- Downloadlink-Laufzeit 300 Sekunden, HTTPS erforderlich; boolesche
+  Download-Optionen akzeptieren auch Zeichenketten wie `1`, `0`, `true` oder
+  `false` und fallen bei ungültigen Werten auf den sicheren Standard zurück
 
 Requests erhalten keine Sitzung und keine Cookies. Unter Octane wird pro
 Anfrage ein frischer Autorisierungs- und Loader-Kontext aufgebaut; es gibt

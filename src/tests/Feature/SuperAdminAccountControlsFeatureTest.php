@@ -21,11 +21,14 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
+use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
 
 /** Covers privileged account controls available to Super-Administrators. */
 final class SuperAdminAccountControlsFeatureTest extends TestCase
 {
+    use GraphqlApiTestHelpers;
+
     /** A Super-Admin can lock and unlock another user's web account. */
     public function test_super_admin_can_lock_and_unlock_another_account(): void
     {
@@ -50,6 +53,37 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
             'id' => $target->getKey(),
             'is_locked' => false,
         ]);
+    }
+
+    /** Sperren widerruft alle Zugangsdaten und Downloadfreigaben des Zielkontos dauerhaft. */
+    public function test_locking_account_revokes_oauth_credentials_clients_and_download_grants(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $target = User::factory()->create(['is_official_user' => true, 'is_locked' => false]);
+        $fixture = $this->oauthFixtureForUser($target, 'lock');
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertOk();
+
+        $this->actingAs($admin)
+            ->post('/admin/benutzer/'.$target->id.'/konto/sperren')
+            ->assertRedirect(route('user.edit', $target));
+
+        $client = $fixture['client'];
+        $freshClient = $client->refresh();
+        self::assertFalse((bool) $freshClient->active);
+        self::assertNotNull($freshClient->revoked_at);
+        foreach (['access', 'refresh', 'code', 'grant', 'personal_grant'] as $key) {
+            $model = $fixture[$key];
+            self::assertNotNull($model->refresh()->revoked_at, $key.' wurde nicht widerrufen.');
+        }
+        self::assertDatabaseMissing('personal_access_tokens', ['id' => $fixture['personal_id']]);
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
+
+        $this->actingAs($admin)
+            ->post('/admin/benutzer/'.$target->id.'/konto/entsperren')
+            ->assertRedirect(route('user.edit', $target));
+        self::assertFalse((bool) $client->refresh()->active);
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
     }
 
     /** Ordinary administrators cannot invoke Super-Admin account controls. */
@@ -165,6 +199,7 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
             'credential' => ['publicKey' => 'fixture-only'],
         ]);
         $target->createToken('calendar-client');
+        $fixture = $this->oauthFixtureForUser($target, 'reset');
         $linkId = DB::table('passwordless_login_links')->insertGetId([
             'user_id' => $target->getKey(),
             'token_hash' => hash('sha256', 'link-before-reset'),
@@ -201,6 +236,38 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         self::assertDatabaseCount('personal_access_tokens', 0);
         self::assertNotNull(DB::table('passwordless_login_links')->where('id', $linkId)->value('consumed_at'));
         self::assertNotNull(DB::table('two_factor_login_challenges')->where('id', $challengeId)->value('consumed_at'));
+        $client = $fixture['client'];
+        self::assertFalse((bool) $client->refresh()->active);
+        self::assertNotNull($client->revoked_at);
+        foreach (['access', 'refresh', 'code', 'grant', 'personal_grant'] as $key) {
+            $model = $fixture[$key];
+            self::assertNotNull($model->refresh()->revoked_at, $key.' wurde nicht widerrufen.');
+        }
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
+    }
+
+    /** Das Löschen eines Kontos widerruft persönliche Clients und Downloadfreigaben. */
+    public function test_deleting_user_revokes_clients_and_download_grants(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
+        $target = User::factory()->create(['is_official_user' => true]);
+        $fixture = $this->oauthFixtureForUser($target, 'delete');
+        $client = $fixture['client'];
+        $grant = $fixture['grant'];
+        $personalGrant = $fixture['personal_grant'];
+
+        $this->actingAs($admin)
+            ->delete(route('user.destroy', $target))
+            ->assertRedirect(route('users.index'));
+
+        self::assertDatabaseMissing('users', ['id' => $target->getKey()]);
+        self::assertFalse((bool) $client->refresh()->active);
+        self::assertNotNull($client->revoked_at);
+        self::assertNotNull($grant->refresh()->revoked_at);
+        self::assertNotNull($personalGrant->refresh()->revoked_at);
+        self::assertDatabaseMissing('personal_access_tokens', ['id' => $fixture['personal_id']]);
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
     }
 
     /** A Super-Admin can invalidate all passkeys belonging to another account. */

@@ -16,6 +16,7 @@ namespace Tests\Feature;
 use App\GraphQL\Auth\GraphqlScope;
 use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Auth\OAuthError;
+use App\Models\GraphqlDocumentDownloadGrant;
 use App\Models\OAuthAccessToken;
 use App\Models\OAuthClient;
 use App\Models\Organization;
@@ -23,6 +24,7 @@ use App\Models\Places\City;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
@@ -123,7 +125,7 @@ final class GraphqlIntegrationsManagementFeatureTest extends TestCase
             'scopes' => ['calendars:read'],
             'expires_at' => now()->addMinutes(15),
         ]);
-        $this->actingAs($other)->delete(route('oauth.clients.revoke-grant', ['accessToken' => $grant]))->assertForbidden();
+        $this->actingAs($other)->delete(route('oauth.clients.revoke-grant', ['accessToken' => $grant]))->assertNotFound();
         $this->actingAs($user)->delete(route('oauth.clients.revoke-grant', ['accessToken' => $grant]))
             ->assertRedirect(route('oauth.clients.index'));
         self::assertNotNull($grant->refresh()->revoked_at);
@@ -192,5 +194,92 @@ final class GraphqlIntegrationsManagementFeatureTest extends TestCase
         $this->actingAs($admin)->delete(route('oauth.clients.destroy', ['oauthClient' => $client]))
             ->assertRedirect(route('oauth.clients.index'));
         self::assertFalse($client->refresh()->isUsable());
+    }
+
+    public function test_foreign_token_and_grant_ids_return_not_found_without_side_effects(): void
+    {
+        $owner = $this->graphqlUser();
+        $other = $this->graphqlUser();
+        $fixture = $this->oauthFixtureForUser($owner, 'idor');
+        $personalId = $fixture['personal_id'];
+        $personalGrant = $fixture['personal_grant'];
+        $access = $fixture['access'];
+        $oauthGrant = $fixture['grant'];
+        self::assertIsInt($personalId);
+        self::assertInstanceOf(GraphqlDocumentDownloadGrant::class, $personalGrant);
+        self::assertInstanceOf(GraphqlDocumentDownloadGrant::class, $oauthGrant);
+        self::assertInstanceOf(OAuthAccessToken::class, $access);
+
+        $this->actingAs($other)
+            ->delete(route('tokens.destroy', ['token' => $personalId]))
+            ->assertNotFound();
+        $this->assertDatabaseHas('personal_access_tokens', ['id' => $personalId]);
+        self::assertNull($personalGrant->refresh()->revoked_at);
+
+        $this->actingAs($other)
+            ->delete(route('oauth.clients.revoke-grant', ['accessToken' => $access]))
+            ->assertNotFound();
+        self::assertNull($access->refresh()->revoked_at);
+        self::assertNull($oauthGrant->refresh()->revoked_at);
+
+        $this->actingAs($owner)
+            ->delete(route('oauth.clients.revoke-grant', ['accessToken' => 999999]))
+            ->assertNotFound();
+    }
+
+    public function test_integrations_index_renders_corrupt_client_metadata_safely(): void
+    {
+        $user = $this->graphqlUser();
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Kaputter-Client',
+            ['https://client.example/cb'],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        DB::table('oauth_clients')->where('id', $client->id)->update([
+            'grant_types' => 'null',
+            'scopes' => 'null',
+            'redirect_uris' => 'null',
+            'token_endpoint_auth_method' => 'invalid_method',
+            'secret_hash' => str_repeat('a', 64),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('oauth.clients.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Integrations')
+                ->where('personalClients.0.grant_types', [])
+                ->where('personalClients.0.scopes', [])
+                ->where('personalClients.0.redirect_uris', [])
+                ->where('personalClients.0.active', false));
+    }
+
+    public function test_inactive_organization_cannot_register_oauth_client(): void
+    {
+        $city = City::factory()->createOne();
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Inaktive Organisation',
+            'legacy_city_id' => $city->id,
+            'valid_from' => now('Europe/Berlin')->subDays(10)->toDateString(),
+            'valid_to' => now('Europe/Berlin')->subDay()->toDateString(),
+        ]);
+
+        try {
+            app(OAuthClientService::class)->registerOrganizationClient(
+                $admin,
+                $organization,
+                'Inaktiv-Client',
+                [GraphqlScope::CALENDARS_READ->value],
+            );
+            self::fail('Inaktive Organisation durfte keinen OAuth-Client registrieren.');
+        } catch (\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+        self::assertSame(0, OAuthClient::query()->where('name', 'Inaktiv-Client')->count());
     }
 }

@@ -24,10 +24,12 @@ use App\Models\Places\City;
 use App\Models\Service;
 use App\Models\UserSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
 
 class UserMergeFeatureTest extends TestCase
 {
+    use GraphqlApiTestHelpers;
     use RefreshDatabase;
 
     protected User $source;
@@ -39,6 +41,26 @@ class UserMergeFeatureTest extends TestCase
         parent::setUp();
         $this->source = User::factory()->create();
         $this->target = User::factory()->create();
+    }
+
+    public function test_merge_revokes_credentials_and_download_grants_of_both_accounts(): void
+    {
+        $sourceFixture = $this->oauthFixtureForUser($this->source, 'merge-source');
+        $targetFixture = $this->oauthFixtureForUser($this->target, 'merge-target');
+
+        $this->source->mergeInto($this->target);
+
+        foreach ([$sourceFixture, $targetFixture] as $fixture) {
+            $client = $fixture['client'];
+            $freshClient = $client->refresh();
+            self::assertFalse((bool) $freshClient->active);
+            self::assertNotNull($freshClient->revoked_at);
+            foreach (['access', 'refresh', 'code', 'grant', 'personal_grant'] as $key) {
+                $model = $fixture[$key];
+                self::assertNotNull($model->refresh()->revoked_at, $key.' wurde beim Zusammenführen nicht widerrufen.');
+            }
+            self::assertDatabaseMissing('personal_access_tokens', ['id' => $fixture['personal_id']]);
+        }
     }
 
     /**

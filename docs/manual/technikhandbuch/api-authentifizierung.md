@@ -134,9 +134,12 @@ Token-, Revoke- und Introspection-Endpunkte lesen Credentials und
 Tokenparameter ausschließlich aus Authorization-Header beziehungsweise
 Request-Body; Query-Parameter werden ignoriert und Mehrfachauthentifizierung
 sowie abweichende Client-Authentifizierungsmethoden werden abgelehnt.
-Code- und Refresh-Einlösung sind transaktional und locker abgesichert;
-Refresh-Reuse sowie Grant-Widerruf widerrufen die gesamte Access-/Refresh-
-Familie. Introspection meldet nur tatsächlich aktivierbare Tokens als aktiv.
+Code- und Refresh-Einlösung sind transaktional und mittels Zeilensperre
+atomar abgesichert; Refresh-Reuse sowie Grant- oder Token-Widerruf widerrufen
+die gesamte Access-/Refresh-Familie. Introspection meldet nur tatsächlich
+aktivierbare Tokens als aktiv. Kontowiederherstellung, Zurücksetzen, Sperren,
+Löschen und Zusammenführen sowie Rechteänderungen widerrufen die zugehörigen
+Tokens, persönlichen Clients und Downloadfreigaben.
 Die Tokenendpunkte liegen stateless unter `/oauth/token`, `/oauth/revoke` und
 `/oauth/introspect`; die Zustimmungsseite unter `/oauth/authorize` nutzt die
 angemeldete Web-Sitzung. Details, Beispiele und Fehlercodes stehen im Kapitel

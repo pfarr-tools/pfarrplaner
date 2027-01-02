@@ -95,7 +95,10 @@ final class OAuthTokenService
                 ]];
             }
             $user = $stored->user;
-            if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
+            if (! $user instanceof User
+                || ! $user->isOfficialUser
+                || $user->isLocked
+                || ($user->two_factor_recovery_required_at ?? '') !== '') {
                 return ['failure' => [
                     'reason' => 'account_unavailable',
                     'message' => 'Benutzerkonto ist nicht aktiv.',
@@ -217,7 +220,10 @@ final class OAuthTokenService
                 ]];
             }
             $user = $stored->user;
-            if (! $user instanceof User || ! $user->isOfficialUser || $user->isLocked) {
+            if (! $user instanceof User
+                || ! $user->isOfficialUser
+                || $user->isLocked
+                || ($user->two_factor_recovery_required_at ?? '') !== '') {
                 return ['failure' => [
                     'reason' => 'account_unavailable',
                     'message' => 'Benutzerkonto ist nicht aktiv.',
@@ -290,23 +296,35 @@ final class OAuthTokenService
         if ($token === null || $token === '') {
             return;
         }
+        unset($tokenTypeHint);
         $hash = hash('sha256', $token);
         $revoked = false;
-        if ($tokenTypeHint !== 'refresh_token') {
-            $access = OAuthAccessToken::query()
-                ->where('token_hash', $hash)
-                ->where('oauth_client_id', $client->getKey())
-                ->first();
-            if ($access instanceof OAuthAccessToken && $access->revoked_at === null) {
-                $access->forceFill(['revoked_at' => now()])->save();
+        $access = OAuthAccessToken::query()
+            ->where('token_hash', $hash)
+            ->where('oauth_client_id', $client->getKey())
+            ->first();
+        if ($access instanceof OAuthAccessToken) {
+            $familyId = $access->family_id;
+            if (is_string($familyId) && $familyId !== '') {
+                $this->revokeFamily($familyId);
+            } else {
+                $access->forceFill(['revoked_at' => $access->revoked_at ?? now()])->save();
                 $accessId = $access->getKey();
                 if (is_int($accessId) || is_string($accessId)) {
                     $this->downloads->revokeForOAuthAccessTokenIds([$accessId]);
                 }
-                $revoked = true;
+                if ($access->user_id !== null) {
+                    $now = now();
+                    OAuthRefreshToken::query()
+                        ->where('oauth_client_id', $client->getKey())
+                        ->where('user_id', $access->user_id)
+                        ->whereNull('revoked_at')
+                        ->update(['revoked_at' => $now, 'used_at' => $now]);
+                }
             }
+            $revoked = true;
         }
-        if ($tokenTypeHint !== 'access_token') {
+        if (! $access instanceof OAuthAccessToken) {
             $refresh = OAuthRefreshToken::query()
                 ->where('token_hash', $hash)
                 ->where('oauth_client_id', $client->getKey())
@@ -387,6 +405,7 @@ final class OAuthTokenService
                 && $user instanceof User
                 && $user->isOfficialUser
                 && ! $user->isLocked
+                && ($user->two_factor_recovery_required_at ?? '') === ''
                 && $scopes !== []) {
                 return [
                     'active' => true,

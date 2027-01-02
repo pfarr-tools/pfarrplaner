@@ -32,10 +32,17 @@ use Illuminate\Database\Eloquent\Builder;
 class UserMergeService
 {
     /**
+     * Erzeugt den Dienst mit zentralem Credential-Widerruf.
+     */
+    public function __construct(private readonly UserCredentialRevocationService $credentials) {}
+
+    /**
      * Führt das Quellkonto in das Zielkonto zusammen.
      */
     public function merge(User $source, User $target): void
     {
+        $this->credentials->revokeAllForUser($source, true, true);
+        $this->credentials->revokeAllForUser($target, true, true);
         if ((! $target->isOfficialUser) && $source->isOfficialUser) {
             $target->roles()->sync($source->roles->pluck('id'));
             $target->permissions()->sync($source->permissions->pluck('id'));

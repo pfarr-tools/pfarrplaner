@@ -69,8 +69,12 @@ Wildcards sind nicht vorgesehen.
   Datenbanktransaktion mit Zeilensperre beziehungsweise atomarer
   Verbrauchsmarkierung genau einmal eingelöst. Access- und Refresh-Tokens
   tragen eine gemeinsame `family_id`; die Wiederverwendung eines verwendeten
-  Refresh-Tokens oder der Widerruf eines Grants widerruft die gesamte Familie
-  aller Access- und Refresh-Tokens.
+  Refresh-Tokens oder der Widerruf eines Access-Tokens, Refresh-Tokens oder
+  Grants widerruft die gesamte Familie aller Access- und Refresh-Tokens; der
+  optionale `token_type_hint` erweitert oder verengt den Widerruf nicht.
+  Kontowiederherstellung, Zurücksetzen, Sperren, Löschen und Zusammenführen
+  widerrufen persönliche und OAuth-Tokens, offene Codes, persönliche Clients
+  und Downloadfreigaben; Rechteänderungen widerrufen die Downloadfreigaben.
 - Introspection meldet ein Token nur als aktiv, wenn Client, Konto,
   Organisation, Scopes und Ablauf es für die GraphQL-API tatsächlich nutzbar
   machen.
@@ -136,9 +140,12 @@ bilden die Grundlage.
   abgelaufene oder widerrufene Links auditieren die gespeicherte
   Grant-Zuordnung, Bearer-only-Downloads ebenso die gespeicherte Zuordnung.
   Downloadfreigaben werden beim Widerruf persönlicher Tokens, OAuth-Tokens
-  beziehungsweise deren Familien und beim Widerruf oder der Rotation von
-  Clients automatisch widerrufen. Abgelaufene Links können durch eine erneute
-  autorisierte GraphQL-Abfrage ersetzt werden.
+  beziehungsweise deren Familien, beim Widerruf oder der Rotation von Clients
+  sowie bei Kontowiederherstellung, Zurücksetzen, Sperren, Löschen,
+  Zusammenführen und Rechteänderungen automatisch widerrufen. Scheitert die
+  erneute Prüfung von Authentifizierung, Kontext, Scope oder Berechtigung bei
+  der Einlösung, wird die konkrete Freigabe dauerhaft widerrufen. Abgelaufene
+  Links können durch eine erneute autorisierte GraphQL-Abfrage ersetzt werden.
 - Negative Tests decken manipulierte, abgelaufene, widerrufene und fremde
   Links, Token- und Client-Widerruf, Rechteentzug zwischen Ausgabe und
   Einlösung, Integritätsfehler, Auditreihenfolge und HTTPS-Zwang ab.

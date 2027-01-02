@@ -29,8 +29,10 @@ return [
         'max_page_size' => 100,
         'max_range_days' => 366,
         'max_cursor_offset' => 10000,
-        'rate_limit_window_seconds' => 60,
+        'rate_limit_window_seconds' => (int) env('GRAPHQL_RATE_LIMIT_WINDOW_SECONDS', 60),
         'rate_limit_max_cost' => (int) env('GRAPHQL_RATE_LIMIT_MAX_COST', 10000),
+        'rate_limit_unauthenticated_max' => (int) env('GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX', 60),
+        'rate_limit_invalid_request_max' => (int) env('GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX', 60),
     ],
 
     'introspection' => [

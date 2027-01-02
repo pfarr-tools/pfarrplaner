@@ -193,25 +193,39 @@ final class GraphqlResolverRegistry
     private function calendarEntries(array $args, GraphqlRequestContext $context): array
     {
         $context->auth->requireScope(GraphqlScope::CALENDARS_READ);
-        $calendarContext = $this->authorization->calendarContext($context->auth);
+        $calendarContext = $this->authorization->calendarContext($context->auth, $context);
         $filter = $this->filterArgs($args);
+        if (($filter['placeIds'] ?? null) !== null) {
+            $context->auth->requireScope(GraphqlScope::PLACES_READ);
+        }
+        if (($filter['organizationIds'] ?? null) !== null) {
+            $context->auth->requireScope(GraphqlScope::ORGANIZATIONS_READ);
+        }
         $cityFilter = $this->decodeIdList($filter['cityIds'] ?? null, 'city', true);
-        $cityFilter = $this->authorization->effectiveCityFilter($context->auth, $cityFilter);
+        $cityFilter = $this->authorization->effectiveCityFilter($context->auth, $cityFilter, $context);
+        $personFilter = $this->authorization->effectivePersonIdFilter(
+            $context,
+            $this->decodeIdList($filter['personIds'] ?? null, 'person', true),
+        );
+        $placeFilter = $this->authorization->effectivePlaceIdFilter(
+            $context,
+            $this->decodeIdList($filter['placeIds'] ?? null, 'place', true),
+        );
         $query = new CalendarQuery(
             start: $this->dateArg($args, 'from'),
             end: $this->dateArg($args, 'to'),
             types: $this->stringListArg($filter['types'] ?? null),
             sourceTypes: $this->stringListArg($filter['sourceTypes'] ?? null),
             cityIds: $cityFilter,
-            organizationIds: $this->organizationDbIds($filter['organizationIds'] ?? null),
-            userIds: $this->decodeIdList($filter['personIds'] ?? null, 'person', true),
+            organizationIds: $this->organizationFilter($filter, $context),
+            userIds: $personFilter,
             tagIds: $this->decodeIdList($filter['tagIds'] ?? null, 'tag', true),
             statuses: $this->statusArg($filter['statuses'] ?? null),
             busy: $this->nullableBoolArg($filter['busy'] ?? null),
-            locationIds: $this->decodeIdList($filter['placeIds'] ?? null, 'place', true),
+            locationIds: $placeFilter,
         );
         $this->assertAllowedRange($query);
-        if ($cityFilter === []) {
+        if ($cityFilter === [] || $personFilter === [] || $placeFilter === [] || $query->organizationIds === []) {
             return $this->emptyConnection();
         }
         [$first, $offset] = $this->pageArgs($args);
@@ -242,7 +256,7 @@ final class GraphqlResolverRegistry
         if ($uuid === null) {
             return null;
         }
-        $calendarContext = $this->authorization->calendarContext($context->auth);
+        $calendarContext = $this->authorization->calendarContext($context->auth, $context);
         $entry = $this->calendarQueries->findByUid($uuid, $calendarContext);
         if (! $entry instanceof CalendarEntry) {
             return null;
@@ -260,23 +274,37 @@ final class GraphqlResolverRegistry
     private function services(array $args, GraphqlRequestContext $context): array
     {
         $context->auth->requireScope(GraphqlScope::SERVICES_READ);
-        $calendarContext = $this->authorization->calendarContext($context->auth);
+        $calendarContext = $this->authorization->calendarContext($context->auth, $context);
         $filter = $this->filterArgs($args);
+        if (($filter['placeIds'] ?? null) !== null) {
+            $context->auth->requireScope(GraphqlScope::PLACES_READ);
+        }
+        if (($filter['organizationIds'] ?? null) !== null) {
+            $context->auth->requireScope(GraphqlScope::ORGANIZATIONS_READ);
+        }
         $cityFilter = $this->decodeIdList($filter['cityIds'] ?? null, 'city', true);
-        $cityFilter = $this->authorization->effectiveCityFilter($context->auth, $cityFilter);
+        $cityFilter = $this->authorization->effectiveCityFilter($context->auth, $cityFilter, $context);
+        $personFilter = $this->authorization->effectivePersonIdFilter(
+            $context,
+            $this->decodeIdList($filter['personIds'] ?? null, 'person', true),
+        );
+        $placeFilter = $this->authorization->effectivePlaceIdFilter(
+            $context,
+            $this->decodeIdList($filter['placeIds'] ?? null, 'place', true),
+        );
         $query = new CalendarQuery(
             start: $this->dateArg($args, 'from'),
             end: $this->dateArg($args, 'to'),
             sourceTypes: ['service'],
             cityIds: $cityFilter,
-            organizationIds: $this->organizationDbIds($filter['organizationIds'] ?? null),
-            userIds: $this->decodeIdList($filter['personIds'] ?? null, 'person', true),
+            organizationIds: $this->organizationFilter($filter, $context),
+            userIds: $personFilter,
             tagIds: $this->decodeIdList($filter['tagIds'] ?? null, 'tag', true),
             statuses: $this->statusArg($filter['statuses'] ?? null),
-            locationIds: $this->decodeIdList($filter['placeIds'] ?? null, 'place', true),
+            locationIds: $placeFilter,
         );
         $this->assertAllowedRange($query);
-        if ($cityFilter === []) {
+        if ($cityFilter === [] || $personFilter === [] || $placeFilter === [] || $query->organizationIds === []) {
             return $this->emptyConnection();
         }
         [$first, $offset] = $this->pageArgs($args);
@@ -316,8 +344,13 @@ final class GraphqlResolverRegistry
         if ($rawId === null || ! ctype_digit($rawId)) {
             return null;
         }
-        $calendarContext = $this->authorization->calendarContext($context->auth);
-        $service = $this->calendarEvents->serviceById((int) $rawId, $calendarContext);
+        $calendarContext = $this->authorization->calendarContext($context->auth, $context);
+        $service = $this->calendarEvents->serviceById(
+            (int) $rawId,
+            $calendarContext,
+            ['location', 'location.city', 'participants.cities', 'tags'],
+            false,
+        );
         if (! $service instanceof Service) {
             return null;
         }
@@ -335,7 +368,7 @@ final class GraphqlResolverRegistry
     {
         $context->auth->requireScope(GraphqlScope::PLACES_READ);
         [$first, $offset] = $this->pageArgs($args);
-        $models = $this->authorization->visiblePlacesQuery($context->auth)
+        $models = $this->authorization->visiblePlacesQuery($context->auth, $context)
             ->orderBy('name')
             ->orderBy('id')
             ->skip($offset)
@@ -376,7 +409,7 @@ final class GraphqlResolverRegistry
     {
         $context->auth->requireScope(GraphqlScope::ORGANIZATIONS_READ);
         [$first, $offset] = $this->pageArgs($args);
-        $models = $this->authorization->visibleOrganizationsQuery($context->auth)
+        $models = $this->authorization->visibleOrganizationsQuery($context->auth, $context)
             ->orderBy('name')
             ->orderBy('id')
             ->skip($offset)
@@ -424,7 +457,7 @@ final class GraphqlResolverRegistry
         }
         $artifact = DocumentArtifact::query()->where('uuid', $uuid)->first();
 
-        return $artifact instanceof DocumentArtifact && $this->documentAccess->canView($context->auth, $artifact)
+        return $artifact instanceof DocumentArtifact && $this->documentAccess->canView($context->auth, $artifact, $context)
             ? $artifact
             : null;
     }
@@ -438,7 +471,7 @@ final class GraphqlResolverRegistry
     {
         $context->auth->requireScope(GraphqlScope::DOCUMENTS_READ);
         try {
-            $download = $this->documentDownloads->issue($context->auth, $artifact);
+            $download = $this->documentDownloads->issue($context->auth, $artifact, $context);
 
             return ['url' => $download->url, 'expiresAt' => $download->expiresAt];
         } catch (DocumentDownloadException $exception) {
@@ -714,25 +747,25 @@ final class GraphqlResolverRegistry
     }
 
     /**
-     * Wandelt opake Organisations-IDs in interne Datenbankschlüssel um.
+     * Wandelt sichtbare Organisationsfilter in interne Datenbankschlüssel um.
      *
-     * @param  mixed  $value  Rohwert aus Filter.
-     * @return list<int|string>|null
+     * @param  array<array-key, mixed>  $filter  Filterargumente.
+     * @return list<int>|null
      */
-    private function organizationDbIds(mixed $value): ?array
+    private function organizationFilter(array $filter, GraphqlRequestContext $context): ?array
     {
-        $uuids = $this->decodeIdList($value, 'organization', false);
-        if ($uuids === null) {
+        $decoded = $this->decodeIdList($filter['organizationIds'] ?? null, 'organization', false);
+        if ($decoded === null) {
             return null;
         }
-        $ids = [];
-        foreach (Organization::query()->whereIn('uuid', $uuids)->pluck('id') as $id) {
-            if (is_int($id) || is_string($id)) {
-                $ids[] = $id;
+        $uuids = [];
+        foreach ($decoded as $uuid) {
+            if (is_string($uuid)) {
+                $uuids[] = $uuid;
             }
         }
 
-        return $ids;
+        return $this->authorization->effectiveOrganizationIdFilter($context, $uuids);
     }
 
     /**

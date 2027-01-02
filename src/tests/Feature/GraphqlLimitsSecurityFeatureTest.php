@@ -272,4 +272,48 @@ final class GraphqlLimitsSecurityFeatureTest extends TestCase
         $this->withToken($token)->postJson(route('graphql.v1'), [])->assertStatus(400)
             ->assertJsonPath('errors.0.extensions.code', 'INVALID_REQUEST');
     }
+
+    public function test_unauthenticated_and_invalid_request_limits_bound_audit_warnings(): void
+    {
+        config([
+            'graphql.limits.rate_limit_unauthenticated_max' => 2,
+            'graphql.limits.rate_limit_invalid_request_max' => 2,
+        ]);
+        $authLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$authLogs): void {
+            if ($event->message === 'api.graphql.auth.failure') {
+                $authLogs[] = $event;
+            }
+        });
+        $this->graphqlRequest('ungueltiger-token', '{ apiVersion }')->assertStatus(401);
+        $this->graphqlRequest('ungueltiger-token', '{ apiVersion }')->assertStatus(401);
+        $limitedAuth = $this->graphqlRequest('ungueltiger-token', '{ apiVersion }')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED')
+            ->assertHeader('X-RateLimit-Limit', '2')
+            ->assertHeader('X-RateLimit-Remaining', '0');
+        self::assertNotEmpty($limitedAuth->headers->get('Retry-After'));
+        self::assertCount(2, $authLogs);
+
+        $user = $this->graphqlUser();
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
+        $invalidLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$invalidLogs): void {
+            if ($event->message === 'api.graphql.query.rejected'
+                && ($event->context['reason'] ?? null) === 'invalid_request') {
+                $invalidLogs[] = $event;
+            }
+        });
+        $this->graphqlRequest($token, '')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'INVALID_REQUEST');
+        $this->graphqlRequest($token, '')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'INVALID_REQUEST');
+        $limitedInvalid = $this->graphqlRequest($token, '')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED')
+            ->assertHeader('X-RateLimit-Limit', '2')
+            ->assertHeader('X-RateLimit-Remaining', '0');
+        self::assertNotEmpty($limitedInvalid->headers->get('Retry-After'));
+        self::assertCount(2, $invalidLogs);
+    }
 }

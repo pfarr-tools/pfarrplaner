@@ -180,15 +180,21 @@ class CalendarEventQueryService
 
     /**
      * Liefert einen einzelnen autorisierten Gottesdienst für direkte ID-Abfragen.
+     *
+     * @param  list<string>|null  $relations  Zusätzliche Eloquent-Beziehungen.
      */
-    public function serviceById(int|string $id, CalendarAccessContext $context): ?Service
-    {
+    public function serviceById(
+        int|string $id,
+        CalendarAccessContext $context,
+        ?array $relations = null,
+        bool $includeDefaultRelations = true,
+    ): ?Service {
         $this->projection->ensureProjected(['service']);
         $entries = $this->queries->findBySource('service', (string) $id, $context);
         if ($entries->isEmpty()) {
             return null;
         }
-        $model = $this->loadServices([(string) $id], null, null)->first();
+        $model = $this->loadServices([(string) $id], $relations, null, $includeDefaultRelations)->first();
 
         return $model instanceof Service ? $model : null;
     }

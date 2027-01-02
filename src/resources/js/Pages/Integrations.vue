@@ -54,7 +54,7 @@
                                 <code>{{ client.client_id }}</code>
                             </td>
                             <td>{{ client.auth_method }}</td>
-                            <td>{{ client.scopes.join(', ') }}</td>
+                            <td>{{ formatScopes(client.scopes) }}</td>
                             <td>{{ client.active ? 'Aktiv' : 'Widerrufen' }}</td>
                             <td class="text-end">
                                 <button
@@ -103,7 +103,7 @@
                             <td>
                                 <code>{{ client.client_id }}</code>
                             </td>
-                            <td>{{ client.scopes.join(', ') }}</td>
+                            <td>{{ formatScopes(client.scopes) }}</td>
                             <td>{{ client.active ? 'Aktiv' : 'Widerrufen' }}</td>
                             <td class="text-end">
                                 <button
@@ -240,7 +240,7 @@
                             :key="grant.id"
                         >
                             <td>{{ grant.client_name }}</td>
-                            <td>{{ grant.scopes.join(', ') }}</td>
+                            <td>{{ formatScopes(grant.scopes) }}</td>
                             <td>{{ moment(grant.expires_at).locale('de').format('LLLL') }}</td>
                             <td>{{ grant.revoked_at ? 'Widerrufen' : 'Aktiv' }}</td>
                             <td class="text-end">
@@ -355,6 +355,16 @@ export default {
                 organization_id: this.form.organization_id || null,
             }
             this.$inertia.post(route('oauth.clients.store'), payload, { preserveState: false })
+        },
+        /**
+         * Formatiert eine möglicherweise fehlende oder beschädigte Scope-Liste sicher.
+         *
+         * @param {unknown} scopes Gespeicherte Scopes.
+         * @returns {string} Kommagetrennte Scope-Liste oder leerer Text.
+         */
+        formatScopes(scopes) {
+            if (!Array.isArray(scopes)) return ''
+            return scopes.filter((scope) => typeof scope === 'string').join(', ')
         },
         /**
          * Rotiert das Secret eines Clients nach Rückfrage.

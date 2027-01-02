@@ -22,6 +22,8 @@ use App\Models\Organization;
 use App\Models\People\User;
 use App\Models\Places\City;
 use App\Models\Service;
+use App\Services\DocumentDownloadService;
+use App\Services\UserAccessService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
@@ -141,10 +143,19 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
             ->assertStatus(403)
             ->assertHeader('X-Download-Rejection', 'context_mismatch');
 
+        // Ein Kontextbruch widerruft die konkrete Freigabe dauerhaft.
+        $afterMismatchGrant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        self::assertNotNull($afterMismatchGrant->revoked_at);
+        $this->flushHeaders();
+        $this->withToken($otherToken)->get($url)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
+
         // Rechteentzug zwischen Ausgabe und Einlösung wirkt sofort.
+        $revocationUrl = $this->issueDownloadUrl($token, $artifact);
         $user->cities()->detach($city->id);
         $this->flushHeaders();
-        $this->withToken($token)->get($url)
+        $this->withToken($token)->get($revocationUrl)
             ->assertStatus(403)
             ->assertHeader('X-Download-Rejection', 'access_denied');
 
@@ -358,6 +369,20 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
         self::assertStringNotContainsString($token, serialize($expired->context));
         self::assertStringNotContainsString($url, serialize($expired->context));
 
+        $revokedUrl = $this->issueDownloadUrl($token, $artifact);
+        $revokedGrant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $revokedGrant->forceFill(['revoked_at' => now()])->save();
+        $this->flushHeaders();
+        $this->withToken($token)->get($revokedUrl)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
+        $revoked = end($rejectedLogs);
+        self::assertNotFalse($revoked);
+        self::assertSame($issuedContext['actor_ref'], $revoked->context['actor_ref'] ?? null);
+        self::assertSame($issuedContext['client_ref'], $revoked->context['client_ref'] ?? null);
+        self::assertStringNotContainsString($token, serialize($revoked->context));
+        self::assertStringNotContainsString($revokedUrl, serialize($revoked->context));
+
         $city = City::factory()->createOne();
         $bearerUser = $this->graphqlUser([$city->id]);
         $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
@@ -385,6 +410,82 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
         self::assertNotEmpty($redeemed->context['client_ref'] ?? null);
         self::assertStringNotContainsString($bearerToken, serialize($redeemed->context));
         self::assertStringNotContainsString($bearerUrl, serialize($redeemed->context));
+    }
+
+    public function test_download_boolean_configuration_handles_string_values(): void
+    {
+        $downloadService = app(DocumentDownloadService::class);
+        config(['graphql.downloads.require_https' => '1']);
+        self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => '0']);
+        self::assertFalse($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => 'false']);
+        self::assertFalse($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => 'ungueltig']);
+        self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => true]);
+
+        $city = City::factory()->createOne();
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $artifact = $this->documentArtifact('Inhalt', ['allow_unauthenticated_download' => true], 'service', $this->keyString($service->getKey()));
+        config(['graphql.downloads.bearer_only_allowed' => '1']);
+        self::assertTrue(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
+        config(['graphql.downloads.bearer_only_allowed' => '0']);
+        self::assertFalse(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
+        config(['graphql.downloads.bearer_only_allowed' => false]);
+    }
+
+    public function test_permission_change_revokes_existing_download_grants(): void
+    {
+        [$user, $city, , $artifact, $token] = $this->documentScenario();
+        $url = $this->issueDownloadUrl($token, $artifact);
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        app(UserAccessService::class)->updateCityPermissions($user, [$city->id => 'w'], $admin);
+        self::assertNotNull($grant->refresh()->revoked_at);
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
+    }
+
+    public function test_document_access_is_cached_across_repeated_aliases(): void
+    {
+        $city = City::factory()->createOne();
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation Cache',
+            'legacy_city_id' => $city->id,
+        ]);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $artifact = $this->documentArtifact('Cache-Inhalt', [], 'service', $this->keyString($service->getKey()));
+        $token = $this->graphqlServiceAccountToken($admin, $organization, [GraphqlScope::DOCUMENTS_READ]);
+        $documentId = GraphqlIdCodec::encode('document', $artifact->uuid);
+        $countQueries = function (string $query) use ($token): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->graphqlRequest($token, $query)->assertOk();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+
+            return $count;
+        };
+        $single = $countQueries('query { document(id: "'.$documentId.'") { id } }');
+        $multiple = $countQueries(
+            'query {'
+            .' a: document(id: "'.$documentId.'") { id }'
+            .' b: document(id: "'.$documentId.'") { id }'
+            .' c: document(id: "'.$documentId.'") { id }'
+            .' d: document(id: "'.$documentId.'") { id }'
+            .'}',
+        );
+        self::assertGreaterThan(0, $single);
+        self::assertSame($single + 3, $multiple);
     }
 
     /**

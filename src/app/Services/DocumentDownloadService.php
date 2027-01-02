@@ -14,6 +14,7 @@
 namespace App\Services;
 
 use App\GraphQL\Auth\GraphqlAuthContext;
+use App\GraphQL\Auth\GraphqlRequestContext;
 use App\GraphQL\Auth\GraphqlScope;
 use App\GraphQL\Auth\GraphqlTokenAuthenticator;
 use App\GraphQL\Support\DocumentAccessService;
@@ -43,9 +44,12 @@ final class DocumentDownloadService
     /**
      * Erzeugt eine kurzlebige signierte Download-URL für genau ein Artefakt.
      */
-    public function issue(GraphqlAuthContext $auth, DocumentArtifact $artifact): DocumentDownloadUrl
-    {
-        if (! $this->access->canView($auth, $artifact)) {
+    public function issue(
+        GraphqlAuthContext $auth,
+        DocumentArtifact $artifact,
+        ?GraphqlRequestContext $requestContext = null,
+    ): DocumentDownloadUrl {
+        if (! $this->access->canView($auth, $artifact, $requestContext)) {
             throw new DocumentDownloadException(403, 'access_denied');
         }
         $ttl = config('graphql.downloads.ttl_seconds', 300);
@@ -65,7 +69,7 @@ final class DocumentDownloadService
             'expires_at' => $expiresAt,
         ]);
         $url = route('graphql.download', ['token' => $rawToken.'.'.$signature]);
-        if (config('graphql.downloads.require_https', true) === true) {
+        if ($this->requireHttps()) {
             $url = $this->forceHttps($url);
         }
         $this->audit->downloadIssued($auth, $artifact);
@@ -120,18 +124,22 @@ final class DocumentDownloadService
             }
             $authenticated = $this->tokens->authenticate($bearerToken);
             if (! $authenticated instanceof GraphqlAuthContext) {
+                $this->revokeGrant($grant);
                 $this->audit->downloadRejected(null, $artifact, 'invalid_auth', 401, $grant);
                 throw new DocumentDownloadException(401, 'invalid_auth');
             }
             if (! hash_equals($grant->auth_context_hash, $authenticated->bindingHash())) {
+                $this->revokeGrant($grant);
                 $this->audit->downloadRejected($authenticated, $artifact, 'context_mismatch', 403, $grant);
                 throw new DocumentDownloadException(403, 'context_mismatch');
             }
             if (! $authenticated->hasScope(GraphqlScope::DOCUMENTS_READ)) {
+                $this->revokeGrant($grant);
                 $this->audit->downloadRejected($authenticated, $artifact, 'scope_missing', 403, $grant);
                 throw new DocumentDownloadException(403, 'scope_missing');
             }
             if (! $this->access->canView($authenticated, $artifact)) {
+                $this->revokeGrant($grant);
                 $this->audit->downloadRejected($authenticated, $artifact, 'access_denied', 403, $grant);
                 throw new DocumentDownloadException(403, 'access_denied');
             }
@@ -213,13 +221,47 @@ final class DocumentDownloadService
      */
     public function allowsBearerOnly(DocumentArtifact $artifact): bool
     {
-        if (config('graphql.downloads.bearer_only_allowed', false) !== true) {
+        if (! $this->booleanConfig('graphql.downloads.bearer_only_allowed', false)) {
             return false;
         }
         $snapshot = $artifact->snapshot;
 
         return is_array($snapshot)
             && ($snapshot['allow_unauthenticated_download'] ?? false) === true;
+    }
+
+    /**
+     * Widerruft alle Downloadfreigaben eines Benutzers.
+     */
+    public function revokeForUser(int|string $userId): void
+    {
+        GraphqlDocumentDownloadGrant::query()
+            ->where('user_id', $userId)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+    }
+
+    /**
+     * Prüft eine fail-closed konfigurierte HTTPS-Pflicht.
+     */
+    public function requireHttps(): bool
+    {
+        return $this->booleanConfig('graphql.downloads.require_https', true);
+    }
+
+    /**
+     * Liest einen booleschen Konfigurationswert robust auch aus Zeichenketten wie `1`.
+     */
+    private function booleanConfig(string $key, bool $default): bool
+    {
+        $value = config($key, $default);
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+
+        return is_bool($parsed) ? $parsed : $default;
     }
 
     /**

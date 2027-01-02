@@ -94,6 +94,12 @@ final class GraphqlAuthenticationFeatureTest extends TestCase
         $user->forceFill(['is_locked' => true])->save();
         $this->graphqlRequest($freshToken, '{ apiVersion }')
             ->assertStatus(401);
+
+        $recoveryUser = $this->graphqlUser([$city->id]);
+        $recoveryToken = $this->graphqlPersonalToken($recoveryUser, [GraphqlScope::CALENDARS_READ]);
+        $recoveryUser->forceFill(['two_factor_recovery_required_at' => now()])->save();
+        $this->graphqlRequest($recoveryToken, '{ apiVersion }')
+            ->assertStatus(401);
     }
 
     public function test_scoped_graphql_tokens_are_rejected_by_existing_api_extranet_caldav_and_ics_paths(): void

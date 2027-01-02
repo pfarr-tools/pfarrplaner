@@ -14,6 +14,8 @@
 namespace App\GraphQL\Support;
 
 use App\GraphQL\Auth\GraphqlAuthContext;
+use App\GraphQL\Auth\GraphqlAuthorizationService;
+use App\GraphQL\Auth\GraphqlRequestContext;
 use App\Models\DocumentArtifact;
 use App\Models\OfferingSettlement;
 use App\Models\Service;
@@ -28,13 +30,44 @@ final class DocumentAccessService
     /**
      * Erzeugt den Dienst mit Organisationsgrenzen.
      */
-    public function __construct(private readonly OrganizationAccessService $organizationAccess) {}
+    public function __construct(
+        private readonly OrganizationAccessService $organizationAccess,
+        private readonly GraphqlAuthorizationService $authorization,
+    ) {}
 
     /**
      * Prüft, ob ein Zugang ein Dokumentartefakt lesen darf.
      */
-    public function canView(GraphqlAuthContext $auth, DocumentArtifact $artifact): bool
-    {
+    public function canView(
+        GraphqlAuthContext $auth,
+        DocumentArtifact $artifact,
+        ?GraphqlRequestContext $requestContext = null,
+    ): bool {
+        $cacheKey = null;
+        if ($requestContext instanceof GraphqlRequestContext) {
+            $artifactKey = $artifact->getKey();
+            $cacheKey = 'authorization.document.'.(is_int($artifactKey) || is_string($artifactKey) ? $artifactKey : '');
+            $cached = $requestContext->cached($cacheKey);
+            if (is_bool($cached)) {
+                return $cached;
+            }
+        }
+        $result = $this->evaluate($auth, $artifact, $requestContext);
+        if ($cacheKey !== null && $requestContext instanceof GraphqlRequestContext) {
+            $requestContext->remember($cacheKey, $result);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Wertet die aktuelle Dokumentberechtigung ohne Request-Cache aus.
+     */
+    private function evaluate(
+        GraphqlAuthContext $auth,
+        DocumentArtifact $artifact,
+        ?GraphqlRequestContext $requestContext,
+    ): bool {
         if ($auth->user !== null) {
             return Gate::forUser($auth->user)->allows('view', $artifact);
         }
@@ -44,7 +77,9 @@ final class DocumentAccessService
         if (! $auth->organizationIsActive()) {
             return false;
         }
-        $cityIds = $this->organizationAccess->accessibleCityIds($auth->organization);
+        $cityIds = $requestContext instanceof GraphqlRequestContext
+            ? $this->authorization->accessibleCityIdsForContext($requestContext)
+            : $this->organizationAccess->accessibleCityIds($auth->organization);
         if ($cityIds === []) {
             return false;
         }

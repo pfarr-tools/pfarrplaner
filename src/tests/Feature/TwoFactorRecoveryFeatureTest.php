@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Actions\Security\RecoverUserTwoFactor;
 use App\Http\Controllers\ICalController;
+use App\Models\OAuthClient;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Services\RoleService;
@@ -20,11 +21,13 @@ use Inertia\Testing\AssertableInertia as Assert;
 use RoundlyConsulting\TwoFactor\Contracts\TwoFactorService;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use Tests\Support\GraphqlApiTestHelpers;
 use Tests\TestCase;
 
 /** Verifies the durable schema and model contract for 2FA recovery. */
 final class TwoFactorRecoveryFeatureTest extends TestCase
 {
+    use GraphqlApiTestHelpers;
     use RefreshDatabase;
 
     private ?User $recoveryAdmin = null;
@@ -595,5 +598,31 @@ final class TwoFactorRecoveryFeatureTest extends TestCase
         self::assertIsInt($key);
 
         return (string) $key;
+    }
+
+    /** Recovery widerruft auch OAuth-Tokens, Codes, persönliche Clients und Downloadfreigaben. */
+    public function test_recovery_revokes_oauth_tokens_codes_clients_and_download_grants(): void
+    {
+        [$admin, $target] = $this->createRecoveryPair();
+        $target->startTwoFactorEnrolment();
+        config(['session.driver' => 'database']);
+        $fixture = $this->oauthFixtureForUser($target, 'recovery');
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertOk();
+
+        $this->actingAs($admin)->post(route('user.two-factor.recover', $target), $this->validRecoveryPayload())
+            ->assertRedirect();
+
+        $client = $fixture['client'];
+        self::assertInstanceOf(OAuthClient::class, $client);
+        $freshClient = $client->refresh();
+        self::assertFalse((bool) $freshClient->active);
+        self::assertNotNull($freshClient->revoked_at);
+        foreach (['access', 'refresh', 'code', 'grant', 'personal_grant'] as $key) {
+            $model = $fixture[$key];
+            self::assertNotNull($model->refresh()->revoked_at, $key.' wurde nicht widerrufen.');
+        }
+        self::assertDatabaseMissing('personal_access_tokens', ['id' => $fixture['personal_id']]);
+        self::assertNotNull($this->freshUser($target)->two_factor_recovery_required_at);
+        $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
     }
 }

@@ -32,6 +32,9 @@ class ManageUserAccount
         DB::transaction(function () use ($target, $locked): void {
             $lockedTarget = $this->findLockedTarget($target->getKey());
             $lockedTarget->forceFill(['is_locked' => $locked])->save();
+            if ($locked) {
+                $lockedTarget->revokeAccountCredentials(true, true);
+            }
         });
     }
 
@@ -107,7 +110,7 @@ class ManageUserAccount
             $userId = $lockedTarget->getKey();
             $lockedTarget->disableTwoFactor();
             $lockedTarget->passkeys()->delete();
-            $lockedTarget->tokens()->delete();
+            $lockedTarget->revokeAccountCredentials(true, false);
             $lockedTarget->forceFill([
                 'is_official_user' => false,
                 'is_locked' => false,

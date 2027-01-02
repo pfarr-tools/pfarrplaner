@@ -101,6 +101,9 @@ final class OAuthClientService
         if (! $this->organizationAccess->canAdminister($actor, $organization)) {
             throw new \InvalidArgumentException('Keine Berechtigung für diese Organisation.');
         }
+        if (! $this->organizationAccess->isActive($organization)) {
+            throw new \InvalidArgumentException('Organisation ist nicht aktiv.');
+        }
         if (! in_array($authMethod, [self::AUTH_METHOD_BASIC, self::AUTH_METHOD_POST], true)) {
             throw new \InvalidArgumentException('Organisationsclients benötigen ein Client-Secret.');
         }

@@ -88,7 +88,7 @@ final class OAuthClientController extends Controller
             $grants[] = [
                 'id' => $token->getKey(),
                 'client_name' => $token->client instanceof OAuthClient ? $token->client->name : 'Unbekannter Client',
-                'scopes' => $token->scopes,
+                'scopes' => $this->stringList($token->scopes),
                 'created_at' => $token->created_at->toIso8601String(),
                 'expires_at' => $token->expires_at->toIso8601String(),
                 'revoked_at' => $token->revoked_at?->toIso8601String(),
@@ -214,10 +214,15 @@ final class OAuthClientController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
+        $ownedToken = OAuthAccessToken::query()
+            ->where('user_id', $user->getKey())
+            ->whereKey($accessToken->getKey())
+            ->first();
+        abort_unless($ownedToken instanceof OAuthAccessToken, 404);
         try {
-            $this->tokens->revokeUserToken($user, $accessToken);
+            $this->tokens->revokeUserToken($user, $ownedToken);
         } catch (\InvalidArgumentException) {
-            abort(403);
+            abort(404);
         }
 
         return redirect()->route('oauth.clients.index');
@@ -235,10 +240,10 @@ final class OAuthClientController extends Controller
             'client_id' => $client->client_id,
             'name' => $client->name,
             'organization_name' => $organizationName,
-            'auth_method' => $client->token_endpoint_auth_method,
-            'grant_types' => $client->grant_types,
+            'auth_method' => is_string($client->token_endpoint_auth_method) ? $client->token_endpoint_auth_method : '',
+            'grant_types' => $client->allowedGrantTypes(),
             'redirect_uris' => $client->allowedRedirectUris(),
-            'scopes' => $client->scopes,
+            'scopes' => $client->allowedScopes(),
             'active' => $client->isUsable(),
             'created_at' => $client->created_at->toIso8601String(),
             'secret_rotated_at' => $client->secret_rotated_at?->toIso8601String(),

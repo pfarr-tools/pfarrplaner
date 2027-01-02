@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string|null $secret_hash
  * @property string $token_endpoint_auth_method
- * @property list<string> $grant_types
+ * @property list<string>|null $grant_types
  * @property list<string>|null $redirect_uris
  * @property list<string>|null $scopes
  * @property int|null $organization_id
@@ -140,6 +140,17 @@ class OAuthClient extends Model
      */
     public function hasConsistentCredentialConfiguration(): bool
     {
+        if (! in_array($this->token_endpoint_auth_method, [
+            'none',
+            'client_secret_basic',
+            'client_secret_post',
+        ], true)) {
+            return false;
+        }
+        if (! $this->isUsableStringList($this->grant_types)
+            || ! $this->isUsableStringList($this->scopes)) {
+            return false;
+        }
         if ($this->isPublic()) {
             return $this->secret_hash === null;
         }
@@ -149,11 +160,40 @@ class OAuthClient extends Model
     }
 
     /**
+     * Prüft, ob ein JSON-Feld eine nichtleere Liste von Zeichenketten enthält.
+     */
+    private function isUsableStringList(mixed $value): bool
+    {
+        if (! is_array($value) || $value === []) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (! is_string($item) || $item === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Liefert die erlaubten Grant-Typen in stabiler Reihenfolge.
+     *
+     * @return list<string>
+     */
+    public function allowedGrantTypes(): array
+    {
+        $grantTypes = $this->grant_types;
+
+        return is_array($grantTypes) ? array_values(array_filter($grantTypes, 'is_string')) : [];
+    }
+
+    /**
      * Prüft, ob der Client einen bestimmten Grant-Typ nutzen darf.
      */
     public function allowsGrantType(string $grantType): bool
     {
-        return in_array($grantType, $this->grant_types, true);
+        return in_array($grantType, $this->allowedGrantTypes(), true);
     }
 
     /**

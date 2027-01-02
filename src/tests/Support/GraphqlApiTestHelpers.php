@@ -19,7 +19,12 @@ use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Auth\OAuthTokenService;
 use App\Models\Calendar\CalendarEntry;
 use App\Models\DocumentArtifact;
+use App\Models\GraphqlDocumentDownloadGrant;
 use App\Models\Location;
+use App\Models\OAuthAccessToken;
+use App\Models\OAuthAuthorizationCode;
+use App\Models\OAuthClient;
+use App\Models\OAuthRefreshToken;
 use App\Models\Organization;
 use App\Models\People\User;
 use App\Models\Places\City;
@@ -96,6 +101,104 @@ trait GraphqlApiTestHelpers
             $registration->plainSecret,
             implode(' ', $values),
         )->accessToken;
+    }
+
+    /**
+     * Erzeugt einen persönlichen OAuth-Client samt Tokenfamilie, Autorisierungscode und Downloadfreigaben.
+     *
+     * @return array{
+     *     client: OAuthClient,
+     *     artifact: DocumentArtifact,
+     *     access: OAuthAccessToken,
+     *     refresh: OAuthRefreshToken,
+     *     code: OAuthAuthorizationCode,
+     *     grant: GraphqlDocumentDownloadGrant,
+     *     raw_access: string,
+     *     raw_refresh: string,
+     *     raw_code: string,
+     *     personal_token: string,
+     *     personal_id: int,
+     *     personal_grant: GraphqlDocumentDownloadGrant
+     * } Fixture-Objekte und Klartextwerte für Widerrufs- und Downloadtests.
+     */
+    protected function oauthFixtureForUser(User $user, string $label = 'fixture'): array
+    {
+        $registration = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Fixture-Client-'.$label,
+            ['https://client.example/cb'],
+            [GraphqlScope::CALENDARS_READ->value, GraphqlScope::DOCUMENTS_READ->value],
+        );
+        $client = $registration->client;
+        self::assertInstanceOf(OAuthClient::class, $client);
+        $artifact = $this->documentArtifact('Fixture-Inhalt', [], null, null, $user->id);
+        $rawAccess = 'pp_at_fixture_'.bin2hex(random_bytes(16));
+        $rawRefresh = 'pp_rt_fixture_'.bin2hex(random_bytes(16));
+        $rawCode = 'pp_ac_fixture_'.bin2hex(random_bytes(16));
+        $familyId = bin2hex(random_bytes(8));
+        $access = OAuthAccessToken::query()->create([
+            'token_hash' => hash('sha256', $rawAccess),
+            'family_id' => $familyId,
+            'oauth_client_id' => $client->id,
+            'user_id' => $user->id,
+            'scopes' => [GraphqlScope::CALENDARS_READ->value, GraphqlScope::DOCUMENTS_READ->value],
+            'expires_at' => now()->addMinutes(15),
+        ]);
+        $refresh = OAuthRefreshToken::query()->create([
+            'token_hash' => hash('sha256', $rawRefresh),
+            'family_id' => $familyId,
+            'oauth_client_id' => $client->id,
+            'user_id' => $user->id,
+            'scopes' => [GraphqlScope::CALENDARS_READ->value, GraphqlScope::DOCUMENTS_READ->value],
+            'expires_at' => now()->addDays(30),
+        ]);
+        $code = OAuthAuthorizationCode::query()->create([
+            'code_hash' => hash('sha256', $rawCode),
+            'oauth_client_id' => $client->id,
+            'user_id' => $user->id,
+            'redirect_uri' => 'https://client.example/cb',
+            'scopes' => [GraphqlScope::CALENDARS_READ->value],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $rawCode, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'expires_at' => now()->addMinutes(5),
+        ]);
+        $grant = GraphqlDocumentDownloadGrant::query()->create([
+            'token_hash' => hash('sha256', 'grant-'.$label.'-'.bin2hex(random_bytes(8))),
+            'document_artifact_id' => $artifact->id,
+            'auth_context_hash' => str_repeat('a', 64),
+            'auth_token_type' => 'oauth_access',
+            'auth_token_id' => $access->id,
+            'user_id' => $user->id,
+            'oauth_client_id' => $client->id,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+        $personal = $user->createToken('Fixture-Personal-'.$label, [GraphqlScope::CALENDARS_READ->value]);
+        $personalIdRaw = $personal->accessToken->getKey();
+        $personalId = is_int($personalIdRaw) || is_string($personalIdRaw) ? (int) $personalIdRaw : 0;
+        $personalGrant = GraphqlDocumentDownloadGrant::query()->create([
+            'token_hash' => hash('sha256', 'personal-grant-'.$label.'-'.bin2hex(random_bytes(8))),
+            'document_artifact_id' => $artifact->id,
+            'auth_context_hash' => str_repeat('b', 64),
+            'auth_token_type' => 'personal_access',
+            'auth_token_id' => $personalId,
+            'user_id' => $user->id,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        return [
+            'client' => $client,
+            'artifact' => $artifact,
+            'access' => $access,
+            'refresh' => $refresh,
+            'code' => $code,
+            'grant' => $grant,
+            'raw_access' => $rawAccess,
+            'raw_refresh' => $rawRefresh,
+            'raw_code' => $rawCode,
+            'personal_token' => $personal->plainTextToken,
+            'personal_id' => $personalId,
+            'personal_grant' => $personalGrant,
+        ];
     }
 
     /**

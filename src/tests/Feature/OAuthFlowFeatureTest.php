@@ -14,10 +14,13 @@
 namespace Tests\Feature;
 
 use App\Calendar\Enums\CalendarEntryVisibility;
+use App\GraphQL\Auth\AuthorizationRequestData;
 use App\GraphQL\Auth\GraphqlScope;
+use App\GraphQL\Auth\OAuthAuthorizationService;
 use App\GraphQL\Auth\OAuthClientService;
 use App\GraphQL\Auth\OAuthError;
 use App\GraphQL\Support\GraphqlIdCodec;
+use App\Models\GraphqlDocumentDownloadGrant;
 use App\Models\OAuthAccessToken;
 use App\Models\OAuthClient;
 use App\Models\OAuthRefreshToken;
@@ -935,6 +938,180 @@ final class OAuthFlowFeatureTest extends TestCase
         self::assertFalse($confidentialRegistration->client->refresh()->isUsable());
         $reloaded->forceFill(['secret_hash' => str_repeat('a', 64)])->save();
         self::assertFalse($reloaded->refresh()->isUsable());
+
+        $confidentialRegistration->client->forceFill(['token_endpoint_auth_method' => 'client_secret_jwt'])->save();
+        self::assertFalse($confidentialRegistration->client->refresh()->isUsable());
+
+        $corrupt = new OAuthClient([
+            'client_id' => 'ppc_corrupt',
+            'name' => 'Kaputt',
+            'token_endpoint_auth_method' => 'none',
+            'grant_types' => null,
+            'redirect_uris' => null,
+            'scopes' => null,
+            'active' => true,
+        ]);
+        self::assertSame([], $corrupt->allowedGrantTypes());
+        self::assertSame([], $corrupt->allowedScopes());
+        self::assertSame([], $corrupt->allowedRedirectUris());
+        self::assertFalse($corrupt->allowsGrantType(OAuthClientService::GRANT_AUTHORIZATION_CODE));
+        self::assertFalse($corrupt->isUsable());
+    }
+
+    public function test_revoking_access_token_ignores_hint_and_revokes_family_and_download_grants(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Hint-Revoke',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value, GraphqlScope::DOCUMENTS_READ->value],
+        )->client;
+        $verifier = $this->verifier();
+        $code = $this->approvedCode($user, $client, $redirectUri, $verifier);
+        $this->flushHeaders();
+        $tokens = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ])->assertOk();
+        $accessToken = $tokens->json('access_token');
+        $refreshToken = $tokens->json('refresh_token');
+        self::assertIsString($accessToken);
+        self::assertIsString($refreshToken);
+        $access = OAuthAccessToken::query()->where('token_hash', hash('sha256', $accessToken))->firstOrFail();
+        $refresh = OAuthRefreshToken::query()->where('token_hash', hash('sha256', $refreshToken))->firstOrFail();
+        $artifact = $this->documentArtifact('Widerruf-Inhalt', [], null, null, $user->id);
+        $grant = GraphqlDocumentDownloadGrant::query()->create([
+            'token_hash' => hash('sha256', 'revoke-hint-grant'),
+            'document_artifact_id' => $artifact->id,
+            'auth_context_hash' => str_repeat('a', 64),
+            'auth_token_type' => 'oauth_access',
+            'auth_token_id' => $access->id,
+            'user_id' => $user->id,
+            'oauth_client_id' => $client->id,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $this->flushHeaders();
+        $this->postJson(route('oauth.revoke'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+            'token_type_hint' => 'refresh_token',
+        ])->assertOk();
+        self::assertNotNull($access->refresh()->revoked_at);
+        self::assertNotNull($refresh->refresh()->revoked_at);
+        self::assertNotNull($grant->refresh()->revoked_at);
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+        ])->assertOk()->assertJsonPath('active', false);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'refresh_token',
+            'client_id' => $client->client_id,
+            'refresh_token' => $refreshToken,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+        $secondVerifier = $this->verifier();
+        $secondCode = $this->approvedCode($user, $client, $redirectUri, $secondVerifier);
+        $this->flushHeaders();
+        $secondTokens = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $secondCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $secondVerifier,
+        ])->assertOk();
+        $secondAccess = $secondTokens->json('access_token');
+        $secondRefresh = $secondTokens->json('refresh_token');
+        self::assertIsString($secondAccess);
+        self::assertIsString($secondRefresh);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.revoke'), [
+            'client_id' => $client->client_id,
+            'token' => $secondRefresh,
+            'token_type_hint' => 'access_token',
+        ])->assertOk();
+        $this->graphqlRequest($secondAccess, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'refresh_token',
+            'client_id' => $client->client_id,
+            'refresh_token' => $secondRefresh,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_recovery_gate_blocks_oauth_tokens_codes_refresh_and_introspection(): void
+    {
+        $user = $this->graphqlUser();
+        $redirectUri = 'https://client.example/cb';
+        $client = app(OAuthClientService::class)->registerUserClient(
+            $user,
+            'Recovery-Gate',
+            [$redirectUri],
+            [GraphqlScope::CALENDARS_READ->value],
+        )->client;
+        $verifier = $this->verifier();
+        $code = $this->approvedCode($user, $client, $redirectUri, $verifier);
+        $this->flushHeaders();
+        $tokens = $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ])->assertOk();
+        $accessToken = $tokens->json('access_token');
+        $refreshToken = $tokens->json('refresh_token');
+        self::assertIsString($accessToken);
+        self::assertIsString($refreshToken);
+        $pendingVerifier = $this->verifier();
+        $pendingCode = $this->approvedCode($user, $client, $redirectUri, $pendingVerifier);
+
+        $user->forceFill(['two_factor_recovery_required_at' => now()])->save();
+        $this->graphqlRequest($accessToken, '{ apiVersion }')->assertStatus(401);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.introspect'), [
+            'client_id' => $client->client_id,
+            'token' => $accessToken,
+        ])->assertOk()->assertJsonPath('active', false);
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'refresh_token',
+            'client_id' => $client->client_id,
+            'refresh_token' => $refreshToken,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->flushHeaders();
+        $this->postJson(route('oauth.token'), [
+            'grant_type' => 'authorization_code',
+            'client_id' => $client->client_id,
+            'code' => $pendingCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $pendingVerifier,
+        ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+
+        try {
+            app(OAuthAuthorizationService::class)->issueCode(
+                new AuthorizationRequestData(
+                    client: $client,
+                    redirectUri: $redirectUri,
+                    scopes: [GraphqlScope::CALENDARS_READ->value],
+                    state: 'recovery-state',
+                    codeChallenge: $this->challenge($this->verifier()),
+                    codeChallengeMethod: 'S256',
+                ),
+                $user,
+            );
+            self::fail('Recovery-gated account durfte keinen Autorisierungscode erhalten.');
+        } catch (OAuthError $error) {
+            self::assertSame('access_denied', $error->error);
+        }
     }
 
     /**

@@ -13,10 +13,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\GraphqlDocumentDownloadGrant;
 use App\Models\Leave\Pool;
 use App\Models\People\TwoFactorRecoveryAudit;
 use App\Models\People\User;
 use App\Models\Places\City;
+use App\Services\DocumentArtifactService;
 use App\Services\RoleService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
@@ -191,6 +193,36 @@ class UserWebFeatureTest extends TestCase
         /** @var User $unchangedTarget Reloaded target after the rejected update. */
         $unchangedTarget = $target->fresh();
         self::assertSame('eigen@example.test', $unchangedTarget->email);
+    }
+
+    public function test_updating_user_via_admin_form_revokes_download_grants(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $city = City::factory()->create();
+        $target = User::factory()->create(['is_official_user' => true, 'email' => 'grant-update@example.test']);
+        $artifact = app(DocumentArtifactService::class)->store('Inhalt', 'report', 'text/plain');
+        $grant = GraphqlDocumentDownloadGrant::query()->create([
+            'token_hash' => hash('sha256', 'admin-update-grant'),
+            'document_artifact_id' => $artifact->id,
+            'auth_context_hash' => str_repeat('a', 64),
+            'auth_token_type' => 'personal_access',
+            'auth_token_id' => 12345,
+            'user_id' => $target->id,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $this->actingAs($this->user)
+            ->patch(route('user.update', $target), [
+                'id' => $target->id,
+                'first_name' => $target->first_name,
+                'last_name' => $target->last_name,
+                'email' => $target->email,
+                'isOfficialUser' => true,
+                'permissions' => [$city->id => 'r'],
+            ])
+            ->assertRedirect(route('users.index'));
+
+        self::assertNotNull($grant->refresh()->revoked_at);
     }
 
     /** A correct password for a TOTP-enabled account must not authenticate the session yet. */

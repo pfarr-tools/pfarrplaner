@@ -13,7 +13,7 @@ Diese Auswahl ist eine interne Risikoeinschätzung. Sie ist weder eine unabhäng
 - Inventur erstellt am: 2026-12-01, systematisch bewertet am 2026-12-02.
 - Matrix: [`asvs-5.0.0-l2-checkliste.csv`](asvs-5.0.0-l2-checkliste.csv).
 - Kapitelweise Bewertungen mit Belegen: [`docs/security/asvs-evaluations/`](../../security/asvs-evaluations/).
-- Stand der Matrix: 253 Anforderungen bewertet, davon 120 `erfüllt`, 128 `geprüft`, 5 `lücke` und 0 `offen`. Bestätigte Lücken haben eigene Folge-Issues; die vier extern nicht bewertbaren TLS-Anforderungen sind mit Prüfauftrag #299 dokumentiert.
+- Stand der Matrix: 253 Anforderungen bewertet, davon 120 `erfüllt`, 128 `geprüft`, 5 `lücke` und 0 `offen`; Anwendbarkeit: 196 `anwendbar`, 53 `nicht anwendbar` und 4 `zu prüfen`. Bestätigte Lücken haben eigene Folge-Issues; die vier extern nicht bewertbaren TLS-Anforderungen sind mit Prüfauftrag #299 dokumentiert.
 - Umsetzung der Bewertung: [GitHub-Issue #225](https://github.com/pfarr-tools/pfarrplaner/issues/225).
 
 OWASP veröffentlicht ASVS unter CC BY-SA 4.0. Die Matrix übernimmt nur IDs, Level und Kapitel-/Abschnittsbezeichnungen, keine Anforderungstexte. Quelle ist der fest versionierte OWASP-Tag `v5.0.0`; die offizielle Projektseite nennt 5.0.0 als stabile Ausgabe und das GitHub-Repository als maßgebliche Quelle.

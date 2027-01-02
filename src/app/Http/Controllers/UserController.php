@@ -50,6 +50,7 @@ use App\Rules\CreatedInLocalAdminDomainRule;
 use App\Services\MinistryService;
 use App\Services\RoleService;
 use App\Services\SessionRegistryService;
+use App\Services\UserCredentialRevocationService;
 use App\Traits\HandlesAttachedImageTrait;
 use App\Traits\HandlesAttachmentsTrait;
 use App\UI\Modules\Modules;
@@ -1023,7 +1024,7 @@ class UserController extends Controller
             ->map(fn (int|string $id) => (int) $id)
             ->all();
         $user->visiblePools()->sync($visiblePoolIds);
-
+        app(UserCredentialRevocationService::class)->revokeDownloadGrantsForUser($user);
     }
 
     /**
@@ -1034,7 +1035,15 @@ class UserController extends Controller
     public function destroy(User $user)
     {
         Gate::authorize('delete', $user);
-        $user->delete();
+        DB::beginTransaction();
+        try {
+            app(UserCredentialRevocationService::class)->revokeAllForUser($user, true, true);
+            $user->delete();
+            DB::commit();
+        } catch (Throwable $exception) {
+            DB::rollBack();
+            throw $exception;
+        }
 
         return redirect()->route('users.index')->with('success', 'Der Benutzer wurde gelöscht.');
     }

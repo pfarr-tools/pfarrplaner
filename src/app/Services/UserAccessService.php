@@ -102,6 +102,9 @@ class UserAccessService
             }
         }
         $result = $user->cities()->sync($permissions);
+        if ($result['attached'] !== [] || $result['detached'] !== [] || $result['updated'] !== []) {
+            app(UserCredentialRevocationService::class)->revokeDownloadGrantsForUser($user);
+        }
 
         $sortedCities = $this->settings->get($user, 'sorted_cities', '');
         $thisPref = explode(',', is_scalar($sortedCities) ? (string) $sortedCities : '');
