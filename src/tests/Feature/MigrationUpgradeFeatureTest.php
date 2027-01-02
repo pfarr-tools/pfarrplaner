@@ -359,6 +359,23 @@ final class MigrationUpgradeFeatureTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+        $releaseManualCancelServiceId = $release->table('services')->insertGetId(array_merge($serviceData, [
+            'rrule' => 'FREQ=WEEKLY;COUNT=4',
+        ]));
+        $releaseManualCancelRows = [
+            ['2026-06-07 08:00:00', '2026-06-07 09:00:00'],
+            ['2026-06-14 08:00:00', '2026-06-14 09:00:00'],
+            ['2026-06-28 08:00:00', '2026-06-28 09:00:00'],
+        ];
+        foreach ($releaseManualCancelRows as $range) {
+            $release->table('occurences')->insertGetId([
+                'service_id' => $releaseManualCancelServiceId,
+                'start' => $range[0],
+                'end' => $range[1],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
 
         $this->runMigrationProcess(['migrate', '--database=sqlite', '--force']);
         $this->assertDatabaseHas('cities', ['name' => 'Bestandsstadt'], 'release_upgrade');
@@ -427,6 +444,16 @@ final class MigrationUpgradeFeatureTest extends TestCase
         $this->assertSame('20260607T100000', $release->table('occurences')->where('id', $releaseOccurrenceOneId)->value('recurrence_key'));
         $this->assertSame('20260614T100000', $release->table('occurences')->where('id', $releaseOccurrenceTwoId)->value('recurrence_key'));
         $this->assertSame(2, $release->table('occurences')->where('service_id', $releaseServiceId)->count());
+        $this->assertSame(1, $release->table('service_recurrence_exceptions')
+            ->where('service_id', $releaseManualCancelServiceId)
+            ->count());
+        $this->assertDatabaseHas('service_recurrence_exceptions', [
+            'service_id' => $releaseManualCancelServiceId,
+            'original_starts_at' => '2026-06-21 08:00:00',
+            'original_ends_at' => '2026-06-21 09:00:00',
+            'kind' => 'cancel',
+        ], 'release_upgrade');
+        $this->assertSame(3, $release->table('occurences')->where('service_id', $releaseManualCancelServiceId)->count());
     }
 
     /** Remove the test's isolated database connection and migration snapshot. */

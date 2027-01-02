@@ -1023,7 +1023,7 @@ Projektion und Quelldaten übereinstimmen.
 
 Wiederkehrende Gottesdienste werden aus der fachlichen `rrule`, dauerhaften
 Serienausnahmen und den lokalen Ferien-/Feiertagsregeln materialisiert. Der
-rrollierende Horizont ist über `CALENDAR_RECURRENCE_HORIZON_MONTHS` (Standard
+rollierende Horizont ist über `CALENDAR_RECURRENCE_HORIZON_MONTHS` (Standard
 60 Monate), `CALENDAR_RECURRENCE_PAST_MONTHS` (Standard 24 Monate) und
 `CALENDAR_RECURRENCE_MAX_OCCURRENCES` (Standard 5000) konfigurierbar. Der
 tägliche Scheduler-Befehl `./planer artisan calendar:recurrence:refresh`
@@ -1043,6 +1043,44 @@ Der Import ersetzt die betroffenen Jahrgänge, setzt den Abdeckungsnachweis und
 erneuert anschließend Serien- und Kalenderprojektion. Solange für ein
 Bundesland/Jahr die Abdeckung fehlt, weisen Vorschau und UI darauf hin und
 begrenzen unsichere Serien-Exporte auf einen endlichen Horizont.
+
+#### Upgrade: manuelle Alt-Ausschlüsse übernehmen
+
+Die Migration `2027_01_02_000000_backfill_legacy_recurrence_exceptions`
+überführt beim regulären `./planer update` beziehungsweise `migrate`
+automatisch soweit rekonstruierbar manuelle Einzelausschlüsse, die vor der
+Serienmigration durch direktes Löschen eines Vorkommens entstanden sind, in
+dauerhafte Absagen (`service_recurrence_exceptions`, Art `cancel`). Vorher
+erzeugte Serien-Updates konnten solche Löschungen bereits überschreiben;
+diese Fälle sowie Lücken außerhalb des damaligen Materialisierungshorizonts
+lassen sich nicht mehr zuverlässig erkennen und werden bewusst nicht
+erfunden. Aus demselben Grund werden Serien mit aktivierten Ferien- oder
+Feiertagsausschlüssen, ungültigen Bestandszeilen, ohne verbleibende
+Vergleichszeilen oder mit weniger als zwei vorhandenen Vorkommen
+übersprungen. Bestehende Ausnahmen bleiben unverändert, vorhandene
+Vorkommen und Gottesdienste werden nicht gelöscht.
+
+Der Lauf ist idempotent und kann vor oder nach dem Update geprüft werden:
+
+```sh
+./planer artisan calendar:recurrence:backfill-legacy --dry-run
+./planer artisan calendar:recurrence:backfill-legacy
+```
+
+Nach dem Update werden Projektion und materialisierte Vorkommen wie üblich
+über `./planer artisan calendar:rebuild` und
+`./planer artisan calendar:recurrence:refresh` aktualisiert. Rekonstruierte
+Absagen erscheinen dadurch in Projektion, ICS und CalDAV als dauerhafte
+Ausnahmen und werden durch spätere Serien- oder Ferienaktualisierungen nicht
+wiederhergestellt.
+
+Die Migration ist vorwärtsgerichtet. Ein automatischer Rollback über
+`migrate:rollback` wird abgelehnt, weil rekonstruierte Absagen nicht sicher
+von inzwischen neu angelegten Ausnahmen getrennt werden könnten. Für einen
+vollständigen Rückfall sind das vorherige Release-Image und das vor dem
+Update erstellte, verifizierte Datenbankbackup über das dokumentierte
+Restore-Verfahren zu verwenden; rekonstruierte Ausnahmen dürfen nicht manuell
+aus der Datenbank entfernt werden.
 
 ### Entfernung des veralteten Day-Modells
 

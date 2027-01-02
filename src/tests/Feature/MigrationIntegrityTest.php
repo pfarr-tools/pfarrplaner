@@ -52,6 +52,7 @@ class MigrationIntegrityTest extends TestCase
         '2026_11_16_000001_add_two_factor_recovery_state_and_audit_table.php',
         '2026_11_16_000002_add_two_factor_recovery_attempt_tracking_to_users.php',
         '2026_11_22_000001_hash_legacy_user_api_tokens.php',
+        '2027_01_02_000000_backfill_legacy_recurrence_exceptions.php',
     ];
 
     /**

@@ -58,6 +58,7 @@ else
     tests/Feature/MorphTypeCompatibilityFeatureTest.php
     tests/Feature/SoftDeleteFeatureTest.php
     tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php
+    tests/Feature/LegacyRecurrenceExceptionIntegrationFeatureTest.php
   )
 fi
 

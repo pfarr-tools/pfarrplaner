@@ -206,6 +206,33 @@ schützt. Die Spalte bleibt für Übergangsbestände technisch nullable, wird vo
 der Anwendung aber immer gesetzt; Altzeilen mit `NULL` oder `legacy-*` werden
 bei einem regulären Abgleich über ihr Zeitintervall übernommen.
 
+Die Migration `2027_01_02_000000_backfill_legacy_recurrence_exceptions`
+überführt vor der Serienmigration manuell gelöschte Einzelvorkommen über
+`LegacyRecurrenceExceptionBackfillService` in dauerhafte Absagen
+(`kind = cancel`) in `service_recurrence_exceptions`. Sie läuft beim Upgrade
+automatisch mit und kann über
+`calendar:recurrence:backfill-legacy [--dry-run]` wiederholt oder geprüft
+werden. Die Rekonstruktion vergleicht die historisch erwartete reine
+Serienregel (`RecurrenceService::expandRule`, Europe/Berlin, DST, Dauer,
+Ganztag, `COUNT`/`UNTIL` sowie bei unbefristeten Regeln der alte Horizont
+1. Januar des Updatejahres plus fünf Jahre mit höchstens 5000 Vorkommen) mit
+den vorhandenen `occurences`-Zeilen und bestehenden Ausnahmen. Fehlende
+Vorkommen werden nur innerhalb einer belastbaren Serie ergänzt; führende
+Lücken werden nur bei Serienbeginn innerhalb des rollierenden
+Vergangenheitsfensters oder bei nachweislich älterem Zeilenbestand
+rekonstruiert, nachlaufende Lücken nur bis zur aktuellen rollierenden
+Obergrenze. Serien mit Ferien-/Feiertagsausschluss, ungültigen Zeilen, ohne
+verbleibende Vergleichszeilen oder mit weniger als zwei vorhandenen
+Vorkommen werden übersprungen; bestehende Ausnahmen werden weder überschrieben
+noch dupliziert, und `occurences`- sowie `services`-Daten bleiben unverändert.
+Nicht rekonstruierbar sind damit insbesondere manuelle Löschungen außerhalb
+des damaligen Horizonts, bereits durch frühere Serien-Updates überschriebene
+Ausschlüsse sowie Lücken, die nicht eindeutig von einem neuen
+Ferienausschluss oder einem Horizontwechsel unterscheidbar sind. Die
+Rekonstruktion ist idempotent und vorwärtsgerichtet; ein automatischer
+Rollback lehnt die Migration ab, ein Rückfall erfolgt über das verifizierte
+Datenbankbackup und das vorherige Image.
+
 Der Abgleich ist idempotent, transaktional und je Gottesdienst über eine
 Zeilensperre serialisiert; das Anlegen fehlender Vorkommen erfolgt als
 konfliktbehandelter Insert/Upsert. Bestehende Vorkommen werden anhand ihrer
@@ -235,13 +262,15 @@ Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionApiFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php`,
 `tests/Feature/RecurrenceKeyMigrationFeatureTest.php`,
+`tests/Feature/LegacyRecurrenceExceptionMigrationFeatureTest.php`,
+`tests/Feature/LegacyRecurrenceExceptionIntegrationFeatureTest.php`,
 `tests/Feature/MigrationUpgradeFeatureTest.php`,
 `tests/Feature/OccurrenceMaterializationConcurrencyFeatureTest.php` und
 `tests/Feature/HolidayImportAndProjectionFeatureTest.php` decken Ausnahmen,
 stabile Geschwister-IDs, automatische Reprojektion, UI-/API-Folgeaufrufe,
-Backfill und Rollback, MariaDB-Nebenläufigkeit, Horizont, Idempotenz und
-Ferienkorrekturen ab; `./planer dev migration:test` führt die Migrationstests
-mit aus.
+Alt-Ausschluss-Rekonstruktion, Backfill und Rollback,
+MariaDB-Nebenläufigkeit, Horizont, Idempotenz und Ferienkorrekturen ab;
+`./planer dev migration:test` führt die Migrationstests mit aus.
 
 ### Änderungshistorie und inkrementelle Synchronisation
 

@@ -219,6 +219,7 @@ EOF
       run_dev test tests/Unit/Database/MigrationConventionsTest.php --no-browser --no-js
       run_dev test tests/Feature/MigrationIntegrityTest.php --no-browser --no-js
       run_dev test tests/Feature/RecurrenceKeyMigrationFeatureTest.php --no-browser --no-js
+      run_dev test tests/Feature/LegacyRecurrenceExceptionMigrationFeatureTest.php --no-browser --no-js
       run_dev test tests/Feature/MigrationUpgradeFeatureTest.php --no-browser --no-js
       ;;
     backup:restore:test) "$ROOT/scripts/backup-restore-test.sh" ;;
