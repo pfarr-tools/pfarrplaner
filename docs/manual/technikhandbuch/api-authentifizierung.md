@@ -109,6 +109,21 @@ hinter einem Proxy ist daher eine korrekt konfigurierte
 `TRUST_PROXY`-Einstellung Voraussetzung. Der Health-Check bleibt ausdrücklich
 ohne Limit, damit Monitoring und Deployment-Prüfungen nicht beeinflusst werden.
 
+
+## Externe GraphQL-API und OAuth 2.0
+
+Die externe GraphQL-API unter `POST /api/graphql/v1` ist von der internen API
+getrennt und akzeptiert ausschließlich Bearer-Tokens mit expliziten Lesescopes.
+Unterstützt werden Authorization Code mit PKCE für delegierte Zugriffe,
+Client Credentials für organisationsgebundene Dienstkonten und begrenzte
+persönliche Sanctum-Tokens. Wildcard-Tokens, Kalenderfeed-Tokens und der
+Legacy-`api_token` werden für GraphQL abgelehnt. Die Tokenendpunkte liegen
+stateless unter `/oauth/token`, `/oauth/revoke` und `/oauth/introspect`; die
+Zustimmungsseite unter `/oauth/authorize` nutzt die angemeldete Web-Sitzung.
+Details, Beispiele und Fehlercodes stehen im Kapitel
+[Externe GraphQL-API v1](graphql-api.md) sowie in
+[ADR 009](adr/009-oauth-tokens-und-dateidownloads.md).
+
 ## Projektbezug
 
 Im Projekt sind unter anderem diese Bausteine sichtbar:

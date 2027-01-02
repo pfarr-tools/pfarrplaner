@@ -1,0 +1,315 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace Tests\Feature;
+
+use App\GraphQL\Auth\GraphqlScope;
+use App\GraphQL\Auth\OAuthClientService;
+use App\GraphQL\Support\GraphqlIdCodec;
+use App\Models\DocumentArtifact;
+use App\Models\GraphqlDocumentDownloadGrant;
+use App\Models\OAuthAccessToken;
+use App\Models\Organization;
+use App\Models\People\User;
+use App\Models\Places\City;
+use App\Models\Service;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Support\GraphqlApiTestHelpers;
+use Tests\TestCase;
+
+/**
+ * Prüft GraphQL-Dokumentmetadaten, signierte Downloadlinks, Streaming, Widerruf und Audit.
+ */
+final class GraphqlDocumentDownloadFeatureTest extends TestCase
+{
+    use GraphqlApiTestHelpers;
+    use RefreshDatabase;
+
+    public function test_metadata_query_does_not_create_a_download_grant_and_download_field_issues_hashed_https_link(): void
+    {
+        [$user, $city, $service, $artifact, $token] = $this->documentScenario();
+        $documentId = GraphqlIdCodec::encode('document', $artifact->uuid);
+
+        $metadata = $this->graphqlRequest($token, '
+            query($id: ID!) {
+              document(id: $id) { id filename kind mimeType size checksum createdAt }
+            }
+        ', ['id' => $documentId])->assertOk();
+        $metadata->assertJsonPath('data.document.kind', 'report');
+        $metadata->assertJsonPath('data.document.mimeType', 'text/plain');
+        $metadata->assertJsonPath('data.document.size', (string) strlen('Vertraulicher Inhalt'));
+        $metadata->assertJsonPath('data.document.checksum', hash('sha256', 'Vertraulicher Inhalt'));
+        self::assertIsString($metadata->json('data.document.filename'));
+        self::assertStringNotContainsString('document-artifacts/', (string) $metadata->getContent());
+        self::assertStringNotContainsString($artifact->path, (string) $metadata->getContent());
+        self::assertSame(0, GraphqlDocumentDownloadGrant::query()->count());
+
+        $response = $this->graphqlRequest($token, '
+            query($id: ID!) {
+              document(id: $id) {
+                download { url expiresAt }
+              }
+            }
+        ', ['id' => $documentId])->assertOk();
+        $url = $response->json('data.document.download.url');
+        $expiresAt = $response->json('data.document.download.expiresAt');
+        self::assertIsString($url);
+        self::assertIsString($expiresAt);
+        self::assertStringStartsWith('https://', $url);
+        self::assertStringContainsString('/api/graphql/v1/downloads/', $url);
+        self::assertStringNotContainsString('document-artifacts', $url);
+
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $opaqueToken = basename($path);
+        $parts = explode('.', $opaqueToken);
+        self::assertCount(2, $parts);
+        $rawToken = $parts[0];
+        $grant = GraphqlDocumentDownloadGrant::query()->first();
+        self::assertNotNull($grant);
+        self::assertSame(hash('sha256', $rawToken), $grant->token_hash);
+        self::assertNotSame($rawToken, $grant->token_hash);
+        self::assertSame($artifact->id, $grant->document_artifact_id);
+        self::assertSame($user->id, $grant->user_id);
+        $seconds = $grant->expires_at->getTimestamp() - $grant->created_at->getTimestamp();
+        self::assertGreaterThanOrEqual(290, $seconds);
+        self::assertLessThanOrEqual(310, $seconds);
+        self::assertGreaterThan(0, $grant->id);
+        self::assertSame($this->keyString($service->getKey()), $artifact->owner_id);
+    }
+
+    public function test_signed_link_streams_private_file_with_safe_headers_and_audit(): void
+    {
+        [$user, , , $artifact, $token] = $this->documentScenario();
+        $logs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$logs): void {
+            $logs[] = serialize([$event->level, $event->message, $event->context]);
+        });
+        $url = $this->issueDownloadUrl($token, $artifact);
+
+        $this->flushHeaders();
+        $response = $this->withToken($token)->get($url)->assertOk();
+        self::assertSame('Vertraulicher Inhalt', $response->streamedContent());
+        self::assertStringStartsWith('text/plain', (string) $response->headers->get('Content-Type'));
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        self::assertStringContainsString('attachment; filename=', (string) $response->headers->get('Content-Disposition'));
+        self::assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $response->assertHeader('Referrer-Policy', 'no-referrer');
+        self::assertStringContainsString("default-src 'none'", (string) $response->headers->get('Content-Security-Policy'));
+
+        $grant = GraphqlDocumentDownloadGrant::query()->first();
+        self::assertNotNull($grant);
+        self::assertNotNull($grant->redeemed_at);
+
+        $serializedLogs = implode("\n", $logs);
+        self::assertStringContainsString('api.graphql.download.issued', $serializedLogs);
+        self::assertStringContainsString('api.graphql.download.redeemed', $serializedLogs);
+        self::assertStringNotContainsString($token, $serializedLogs);
+        self::assertStringNotContainsString($url, $serializedLogs);
+        self::assertStringNotContainsString('Vertraulicher Inhalt', $serializedLogs);
+        self::assertStringNotContainsString($artifact->path, $serializedLogs);
+        self::assertNotSame('', (string) $user->id);
+    }
+
+    public function test_confidential_download_requires_current_authentication_and_authorization(): void
+    {
+        [$user, $city, , $artifact, $token] = $this->documentScenario();
+        $url = $this->issueDownloadUrl($token, $artifact);
+
+        $this->flushHeaders();
+        $this->get($url)->assertStatus(401)->assertHeader('X-Download-Rejection', 'authentication_required');
+
+        $other = $this->graphqlUser([$city->id]);
+        $otherToken = $this->graphqlPersonalToken($other, [GraphqlScope::DOCUMENTS_READ]);
+        $this->flushHeaders();
+        $this->withToken($otherToken)->get($url)
+            ->assertStatus(403)
+            ->assertHeader('X-Download-Rejection', 'context_mismatch');
+
+        // Rechteentzug zwischen Ausgabe und Einlösung wirkt sofort.
+        $user->cities()->detach($city->id);
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)
+            ->assertStatus(403)
+            ->assertHeader('X-Download-Rejection', 'access_denied');
+
+        // Neuer Link nach wiederhergestelltem Recht, dann Token-Widerruf.
+        $user->cities()->attach($city->id, ['permission' => 'r']);
+        $secondUrl = $this->issueDownloadUrl($token, $artifact);
+        $user->tokens()->delete();
+        $this->flushHeaders();
+        $this->withToken($token)->get($secondUrl)
+            ->assertStatus(401)
+            ->assertHeader('X-Download-Rejection', 'invalid_auth');
+    }
+
+    public function test_manipulated_expired_revoked_insecure_and_tampered_links_are_rejected(): void
+    {
+        [$user, , , $artifact, $token] = $this->documentScenario();
+        $url = $this->issueDownloadUrl($token, $artifact);
+
+        $manipulated = substr($url, 0, -1).($url[strlen($url) - 1] === 'a' ? 'b' : 'a');
+        $this->flushHeaders();
+        $this->withToken($token)->get($manipulated)->assertStatus(404);
+
+        $grant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $grant->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->flushHeaders();
+        $this->withToken($token)->get($url)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_expired');
+
+        $freshUrl = $this->issueDownloadUrl($token, $artifact);
+        $freshGrant = GraphqlDocumentDownloadGrant::query()->latest('id')->firstOrFail();
+        $freshGrant->forceFill(['revoked_at' => now()])->save();
+        $this->flushHeaders();
+        $this->withToken($token)->get($freshUrl)
+            ->assertStatus(410)
+            ->assertHeader('X-Download-Rejection', 'grant_revoked');
+
+        $tamperedUrl = $this->issueDownloadUrl($token, $artifact);
+        Storage::put($artifact->path, 'Manipuliert');
+        $this->flushHeaders();
+        $this->withToken($token)->get($tamperedUrl)
+            ->assertStatus(409)
+            ->assertHeader('X-Download-Rejection', 'integrity_failed');
+        self::assertStringNotContainsString('Manipuliert', (string) $this->withToken($token)->get($tamperedUrl)->getContent());
+
+        $this->flushHeaders();
+        $this->withToken($token)->get('http://localhost'.(string) parse_url($tamperedUrl, PHP_URL_PATH))
+            ->assertStatus(403)
+            ->assertHeader('X-Download-Rejection', 'insecure_transport');
+    }
+
+    public function test_bearer_only_links_require_explicit_content_and_global_opt_in(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $artifact = $this->documentArtifact(
+            'Freigegebener Inhalt',
+            ['allow_unauthenticated_download' => true],
+            'service',
+            $this->keyString($service->getKey()),
+            null,
+        );
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::DOCUMENTS_READ]);
+        $url = $this->issueDownloadUrl($token, $artifact);
+
+        $this->flushHeaders();
+        $this->get($url)->assertStatus(401);
+
+        config(['graphql.downloads.bearer_only_allowed' => true]);
+        $this->flushHeaders();
+        $this->get($url)->assertOk();
+    }
+
+    public function test_organization_service_account_can_only_issue_and_redeem_org_documents(): void
+    {
+        $city = City::factory()->createOne();
+        $foreignCity = City::factory()->createOne();
+        $admin = $this->graphqlUser([$city->id]);
+        $admin->cities()->syncWithoutDetaching([$city->id => ['permission' => 'a']]);
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation',
+            'legacy_city_id' => $city->id,
+        ]);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $foreignService = $this->quietService(['city_id' => $foreignCity->id, 'event_class' => 'service']);
+        $artifact = $this->documentArtifact('Org-Datei', [], 'service', $this->keyString($service->getKey()));
+        $foreignArtifact = $this->documentArtifact('Fremd-Datei', [], 'service', $this->keyString($foreignService->getKey()));
+
+        $registration = app(OAuthClientService::class)->registerOrganizationClient(
+            $admin,
+            $organization,
+            'Org-Client',
+            [GraphqlScope::DOCUMENTS_READ->value],
+        );
+        $secret = $registration->plainSecret;
+        self::assertIsString($secret);
+        $this->flushHeaders();
+        $tokenResponse = $this->withHeaders([
+            'Authorization' => 'Basic '.base64_encode($registration->client->client_id.':'.$secret),
+        ])->postJson(route('oauth.token'), [
+            'grant_type' => 'client_credentials',
+            'scope' => 'documents:read',
+        ])->assertOk();
+        $accessToken = $tokenResponse->json('access_token');
+        self::assertIsString($accessToken);
+
+        $documentId = GraphqlIdCodec::encode('document', $artifact->uuid);
+        $orgResponse = $this->graphqlRequest($accessToken, '
+            query($id: ID!) { document(id: $id) { id download { url } } }
+        ', ['id' => $documentId])->assertOk();
+        $url = $orgResponse->json('data.document.download.url');
+        self::assertIsString($url);
+        $this->flushHeaders();
+        $download = $this->withToken($accessToken)->get($url)->assertOk();
+        self::assertSame('Org-Datei', $download->streamedContent());
+
+        $foreignId = GraphqlIdCodec::encode('document', $foreignArtifact->uuid);
+        $this->graphqlRequest($accessToken, 'query($id: ID!) { document(id: $id) { id } }', ['id' => $foreignId])
+            ->assertOk()
+            ->assertJsonPath('data.document', null);
+
+        OAuthAccessToken::query()->update(['revoked_at' => now()]);
+        $this->flushHeaders();
+        $this->withToken($accessToken)->get($url)->assertStatus(401);
+        self::assertSame(1, DB::table('oauth_clients')->where('id', $registration->client->id)->count());
+    }
+
+    /**
+     * Erzeugt einen Standard-Dokumentfall mit Gemeinde, Gottesdienst und Token.
+     *
+     * @return array{0: User, 1: City, 2: Service, 3: DocumentArtifact, 4: string}
+     */
+    private function documentScenario(): array
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $service = $this->quietService(['city_id' => $city->id, 'event_class' => 'service']);
+        $artifact = $this->documentArtifact(
+            'Vertraulicher Inhalt',
+            [],
+            'service',
+            $this->keyString($service->getKey()),
+            null,
+        );
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::DOCUMENTS_READ]);
+
+        return [$user, $city, $service, $artifact, $token];
+    }
+
+    /**
+     * Fragt einen signierten Downloadlink über GraphQL ab.
+     */
+    private function issueDownloadUrl(string $token, DocumentArtifact $artifact): string
+    {
+        $documentId = GraphqlIdCodec::encode('document', $artifact->uuid);
+        $response = $this->graphqlRequest($token, '
+            query($id: ID!) { document(id: $id) { download { url expiresAt } } }
+        ', ['id' => $documentId])->assertOk();
+        $url = $response->json('data.document.download.url');
+        self::assertIsString($url);
+        self::assertStringStartsWith('https://', $url);
+
+        return $url;
+    }
+}

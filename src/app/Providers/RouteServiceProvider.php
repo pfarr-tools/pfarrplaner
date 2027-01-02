@@ -63,9 +63,29 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->mapExtranetRoutes();
         $this->mapApiRoutes();
-
+        $this->mapGraphqlRoutes();
+        $this->mapOAuthRoutes();
         $this->mapWebRoutes();
-        //
+    }
+
+    /**
+     * Registriert die getrennte, stateless externe GraphQL-v1-Schnittstelle.
+     */
+    protected function mapGraphqlRoutes(): void
+    {
+        Route::prefix('api/graphql/v1')
+            ->middleware('graphql')
+            ->group(base_path('routes/graphql.php'));
+    }
+
+    /**
+     * Registriert die stateless OAuth-2.0-Endpunkte.
+     */
+    protected function mapOAuthRoutes(): void
+    {
+        Route::prefix('oauth')
+            ->middleware('oauth')
+            ->group(base_path('routes/oauth.php'));
     }
 
     /**

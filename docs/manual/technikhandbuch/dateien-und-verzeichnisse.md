@@ -18,7 +18,11 @@ Der empfohlene Einstieg für eine neue Umgebung ist [Installation und Erstbetrie
 ## Anwendungsquellcode unter `src/`
 
 - `app/`: Anwendungslogik
-- `app/Http/Controllers/Api/`: API-Controller
+- `app/Http/Controllers/Api/`: interne, frontendgebundene API-Controller
+- `app/Http/Controllers/GraphQL/`: Endpunkte der externen GraphQL-API und Downloadauslieferung
+- `app/Http/Controllers/OAuth/`: OAuth-Autorisierungs- und Tokenendpunkte
+- `app/GraphQL/`: explizite GraphQL-Resolver, Schemaaufbau, Limits, Vertragsprüfung und Kontext
+- `graphql/`: versionierte SDL (`schema-v1.graphql`) und veröffentlichte Vertragsbaseline (`published/`)
 - `app/Actions/`: fachliche Aktionen
 - `app/Models/`: Domänenmodelle
 - `config/`: Laufzeitkonfiguration
@@ -49,6 +53,8 @@ Der empfohlene Einstieg für eine neue Umgebung ist [Installation und Erstbetrie
 ## API-relevante Dateien
 
 - `routes/api.php`: lädt alle API-Teilrouten
-- `routes/api/*.php`: Route-Definitionen
+- `routes/api/*.php`: Route-Definitionen der internen API
+- `routes/graphql.php`: externe GraphQL-v1- und Downloadrouten
+- `routes/oauth.php`: stateless OAuth-Tokenendpunkte
 - `app/Console/Commands/GenerateOpenApiSpec.php`: erzeugt `openapi.json`
 - `app/Http/Controllers/Api/OpenApiSpec.php`: zentrale OpenAPI-Tags und Serverdefinition

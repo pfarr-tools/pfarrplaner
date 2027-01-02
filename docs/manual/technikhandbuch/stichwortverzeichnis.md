@@ -38,6 +38,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## G
 
 - **GenerateOpenApiSpec**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md), [OpenAPI und Schnittstellenpflege](openapi.md)
+- **GraphQL**: [Externe GraphQL-API v1](graphql-api.md), [ADR 008 – Externe Read-only-GraphQL-API](adr/008-externe-graphql-api.md), [API-Endpunkte](api-endpunkte.md)
 - **Git**: [Deployment und Betrieb](deployment.md)
 
 ## H
@@ -79,6 +80,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 - **Office-Ausgaben**: [Architektur und Domänen](architektur.md)
 - **OWASP ASVS**: [Level-2-Prüfliste](asvs-5.0.0-l2-audit.md), [Sicherheitsaudit und Härtung](sicherheitsaudit.md)
 - **OpenAPI**: [API-Endpunkte](api-endpunkte.md), [OpenAPI und Schnittstellenpflege](openapi.md)
+- **OAuth 2.0**: [Externe GraphQL-API v1](graphql-api.md), [ADR 009 – OAuth 2.0, Tokens und signierte Dateidownloads](adr/009-oauth-tokens-und-dateidownloads.md), [API-Authentifizierung](api-authentifizierung.md)
 
 ## P
 
@@ -97,6 +99,7 @@ Dieses Stichwortverzeichnis bündelt technische Begriffe, damit Architektur, Bet
 ## S
 
 - **Sanctum**: [API-Authentifizierung](api-authentifizierung.md)
+- **Signierte Downloadlinks**: [Externe GraphQL-API v1](graphql-api.md), [ADR 009 – OAuth 2.0, Tokens und signierte Dateidownloads](adr/009-oauth-tokens-und-dateidownloads.md)
 - **Scheduler**: [Laufzeit, Build und Hintergrundprozesse](laufzeit-und-build.md)
 - **Schlüsselverwaltung**: [Sicherheitsrichtlinien](sicherheitsrichtlinien.md#kryptografische-schlüsselverwaltung-und-lebenszyklus-285)
 - **Scripts**: [Dateien und Verzeichnisse](dateien-und-verzeichnisse.md)

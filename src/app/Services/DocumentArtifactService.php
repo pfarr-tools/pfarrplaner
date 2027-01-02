@@ -74,6 +74,58 @@ class DocumentArtifactService
     }
 
     /**
+     * Öffnet einen integritätsgeprüften, lesbaren Stream für private Artefakte.
+     *
+     * Die Datei wird blockweise in einen temporären Stream kopiert und dabei
+     * gegen Größe und SHA-256-Prüfsumme verifiziert, bevor Bytes ausgeliefert
+     * werden. Interne Speicherpfade werden nicht nach außen gegeben.
+     *
+     * @return resource Lesbarer, auf den Anfang zurückgesetzter Stream.
+     *
+     * @throws RuntimeException Wenn die Datei fehlt, nicht lesbar oder manipuliert ist.
+     */
+    public function openVerifiedStream(DocumentArtifact $artifact)
+    {
+        $source = $this->disk()->readStream($artifact->path);
+        if (! is_resource($source)) {
+            throw new RuntimeException('Dokumentartefakt konnte nicht geöffnet werden.');
+        }
+        $target = fopen('php://temp/maxmemory:2097152', 'w+b');
+        if (! is_resource($target)) {
+            fclose($source);
+            throw new RuntimeException('Dokumentartefakt konnte nicht zwischengespeichert werden.');
+        }
+        $hash = hash_init('sha256');
+        $length = 0;
+        try {
+            while (! feof($source)) {
+                $chunk = fread($source, 8192);
+                if (! is_string($chunk)) {
+                    throw new RuntimeException('Dokumentartefakt konnten nicht gelesen werden.');
+                }
+                if ($chunk === '') {
+                    continue;
+                }
+                $length += strlen($chunk);
+                hash_update($hash, $chunk);
+                if (fwrite($target, $chunk) === false) {
+                    throw new RuntimeException('Dokumentartefakt konnte nicht gepuffert werden.');
+                }
+            }
+        } finally {
+            fclose($source);
+        }
+        $checksum = hash_final($hash);
+        if ($length !== $artifact->size || ! hash_equals($artifact->checksum, $checksum)) {
+            fclose($target);
+            throw new RuntimeException('Dokumentartefakt ist nicht mehr integer.');
+        }
+        rewind($target);
+
+        return $target;
+    }
+
+    /**
      * Prüft, ob das gespeicherte Artefakt noch seinem Prüfsummen-Snapshot entspricht.
      */
     public function verify(DocumentArtifact $artifact): bool

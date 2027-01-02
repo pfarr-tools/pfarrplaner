@@ -42,6 +42,7 @@ final class FrameworkEntryPointUsageProvider extends ReflectionBasedMemberUsageP
         'App\\Events\\',
         'App\\Exports\\',
         'App\\FileFormats\\',
+        'App\\GraphQL\\',
         'App\\Helpers\\',
         'App\\HomeScreens\\',
         'App\\HomeScreen\\',

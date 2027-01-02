@@ -36,12 +36,19 @@ class CalendarQueryService
     /**
      * Liefert sichtbare Kalendereinträge im angefragten Zeitraum.
      *
+     * @param  int|null  $limit  Optionale Begrenzung der Ergebnismenge.
+     * @param  int  $offset  Optionaler Offset für cursorbasierte Seiten.
      * @return Collection<int, CalendarEntry>
      */
-    public function query(CalendarQuery $query, CalendarAccessContext $context): Collection
-    {
+    public function query(
+        CalendarQuery $query,
+        CalendarAccessContext $context,
+        ?int $limit = null,
+        int $offset = 0,
+        bool $descending = false,
+    ): Collection {
         $builder = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations', 'tags']);
+            ->with(['users', 'cities', 'locations.city', 'tags']);
         if ($query->includeRecurring) {
             $builder->where(function (Builder $timeQuery) use ($query): void {
                 $timeQuery->where(function (Builder $overlap) use ($query): void {
@@ -59,8 +66,19 @@ class CalendarQueryService
 
         $this->applyAccess($builder, $context);
         $this->applyFilters($builder, $query);
+        if ($descending) {
+            $builder->orderByDesc('starts_at')->orderByDesc('id');
+        } else {
+            $builder->orderBy('starts_at')->orderBy('id');
+        }
+        if ($offset > 0) {
+            $builder->skip($offset);
+        }
+        if ($limit !== null) {
+            $builder->take(max(0, $limit));
+        }
 
-        return $builder->orderBy('starts_at')->orderBy('id')->get();
+        return $builder->get();
     }
 
     /**
@@ -69,7 +87,7 @@ class CalendarQueryService
     public function findByUid(string $uid, CalendarAccessContext $context): ?CalendarEntry
     {
         $entry = CalendarEntry::query()
-            ->with(['users', 'cities', 'locations', 'tags'])
+            ->with(['users', 'cities', 'locations.city', 'tags'])
             ->where('uuid', $uid)
             ->first();
         if (! $entry instanceof CalendarEntry) {
@@ -77,6 +95,26 @@ class CalendarQueryService
         }
 
         return $this->access->canView($entry, $context) ? $entry : null;
+    }
+
+    /**
+     * Liefert sichtbare Einträge einer fachlichen Quelle für direkte ID-Zugriffe.
+     *
+     * @return Collection<int, CalendarEntry>
+     */
+    public function findBySource(string $sourceType, string $sourceId, CalendarAccessContext $context): Collection
+    {
+        $entries = CalendarEntry::query()
+            ->with(['users', 'cities', 'locations.city', 'tags'])
+            ->where('source_type', $sourceType)
+            ->where('source_id', $sourceId)
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get();
+
+        return $entries->filter(
+            fn (CalendarEntry $entry): bool => $this->access->canView($entry, $context),
+        )->values();
     }
 
     /**

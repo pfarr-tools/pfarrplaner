@@ -46,6 +46,34 @@ final class SecurityEventLogger
 
     public const EVENT_CONTROL_BUSINESS_LOGIC = 'control.business_logic';
 
+    public const EVENT_OAUTH_CLIENT_REGISTERED = 'oauth.client.registered';
+
+    public const EVENT_OAUTH_CLIENT_UPDATED = 'oauth.client.updated';
+
+    public const EVENT_OAUTH_TOKEN_ISSUED = 'oauth.token.issued';
+
+    public const EVENT_OAUTH_TOKEN_REVOKED = 'oauth.token.revoked';
+
+    public const EVENT_OAUTH_AUTHORIZATION_FAILED = 'oauth.authorization.failure';
+
+    public const EVENT_GRAPHQL_QUERY_EXECUTED = 'api.graphql.query.executed';
+
+    public const EVENT_GRAPHQL_QUERY_REJECTED = 'api.graphql.query.rejected';
+
+    public const EVENT_GRAPHQL_AUTH_FAILED = 'api.graphql.auth.failure';
+
+    public const EVENT_GRAPHQL_DOWNLOAD_ISSUED = 'api.graphql.download.issued';
+
+    public const EVENT_GRAPHQL_DOWNLOAD_REDEEMED = 'api.graphql.download.redeemed';
+
+    public const EVENT_GRAPHQL_DOWNLOAD_REJECTED = 'api.graphql.download.rejected';
+
+    public const MECHANISM_OAUTH = 'oauth';
+
+    public const MECHANISM_PERSONAL_TOKEN = 'personal_token';
+
+    public const MECHANISM_SIGNED_LINK = 'signed_link';
+
     public const MECHANISM_PASSKEY = 'passkey';
 
     public const MECHANISM_EMAIL_LINK = 'email_link';
@@ -96,6 +124,7 @@ final class SecurityEventLogger
             'event' => $event,
             'outcome' => $outcome,
             'actor_ref' => $context['actor_ref'] ?? null,
+            'client_ref' => $context['client_ref'] ?? null,
             'target_ref' => $context['target_ref'] ?? null,
             'mechanism' => $context['mechanism'] ?? self::MECHANISM_UNKNOWN,
             'reason' => $context['reason'] ?? null,
@@ -242,6 +271,18 @@ final class SecurityEventLogger
         }
 
         return $route->parameter($name);
+    }
+
+    /**
+     * Bildet einen pseudonymen Verweis für Auditkontexte außerhalb der Basisereignisse.
+     *
+     * @param  string  $purpose  Zweck des Verweises zur Vermeidung von Kreuzvergleichen.
+     * @param  string  $value  Zu schützender Bezeichner oder Quellwert.
+     * @return string|null Verweis ohne den ursprünglichen Wert.
+     */
+    public function pseudonymousReference(string $purpose, string $value): ?string
+    {
+        return $this->reference($purpose, $value);
     }
 
     /**

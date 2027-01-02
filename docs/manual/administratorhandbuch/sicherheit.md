@@ -130,6 +130,40 @@ Minute je IP-Adresse. Verwaltungsrouten erfordern eine angemeldete Sitzung.
 Benutzer können eigene Credentials registrieren, umbenennen und widerrufen;
 Stellvertretersitzungen dürfen keine Anmeldefaktoren ändern. Passkey-Anmeldungen umgehen keine aktive TOTP-Recovery-Sperre.
 
+
+### Externe GraphQL-API, OAuth und Dateidownloads
+
+Pfarrplaner stellt unter `POST /api/graphql/v1` eine ausschließlich lesende,
+versionierte GraphQL-Schnittstelle bereit. Schreibende Zugriffe, Mutations,
+Subscriptions und allgemeine Zusatz-REST-API sind nicht Bestandteil dieses
+Vertrags. Alle Zugriffe benötigen einen Bearer-Token mit explizitem Lesescope.
+
+- Persönliche Tokens werden von Benutzer:innen selbst im Profil unter
+  **Sicherheit → Tokens verwalten** erzeugt und widerrufen. Sie tragen nur die
+  ausgewählten Lesescopes und werden nur einmal angezeigt.
+- OAuth-Clients für delegierte Zugriffe verwalten Benutzer:innen unter
+  **Einstellungen → Integrationen**. Organisationseigene Dienstkonten für
+  Client Credentials können ausschließlich berechtigte Administrator:innen
+  anlegen, rotieren und widerrufen. Sie sind an die Organisation gebunden und
+  bleiben bei einem Personenwechsel handlungsfähig.
+- Secrets und Tokens werden nur gehasht gespeichert und niemals protokolliert.
+  Bei Verdacht auf Kompromittierung widerrufen Sie den betroffenen Client oder
+  das Token sofort; Access-Tokens sind kurzlebig (Standard 15 Minuten), das
+  Rotieren eines Client-Secrets widerruft bestehende Tokens und Codes.
+- Dateien werden über kurzlebige, signierte HTTPS-Links ausgeliefert
+  (Standard fünf Minuten). Vertrauliche Dateien verlangen beim Download
+  zusätzlich ein gültiges Token mit `documents:read`. Links und Tokens gehören
+  nicht in Tickets, Chats oder Logs; bei Rechteentzug wirken Prüfungen sofort.
+- Die Lastbegrenzung (Tiefe, Komplexität, Aliasse, Operationen, Payload,
+  Ausführungszeit und kostenbasierte Ratenlimits) ist standardmäßig aktiv und
+  über die `GRAPHQL_*`- und `OAUTH_*`-Variablen konfigurierbar. Introspection
+  ist standardmäßig deaktiviert.
+- Die Tabellen für OAuth-Clients, Tokens, Autorisierungscodes und
+  Downloadfreigaben sind Teil der regulären Datenbanksicherung. Vor einem
+  Update sichern Sie Datenbank und MinIO-Objekte gemäß den allgemeinen
+  Backup-Regeln; die Migration ist vorwärtsgerichtet und ein Rückfall erfolgt
+  über verifizierte Sicherung und vorheriges Image.
+
 ## Backup
 
 Ein brauchbares Backup des Docker-Betriebs umfasst mindestens:

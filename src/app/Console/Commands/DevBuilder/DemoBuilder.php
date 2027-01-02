@@ -803,7 +803,18 @@ class DemoBuilder extends Command
     protected function anonymizeOperationalData(): bool
     {
         try {
-            foreach (['sessions', 'password_resets', 'visits', 'personal_access_tokens', 'failed_jobs'] as $table) {
+            foreach ([
+                'sessions',
+                'password_resets',
+                'visits',
+                'personal_access_tokens',
+                'failed_jobs',
+                'graphql_document_download_grants',
+                'oauth_refresh_tokens',
+                'oauth_access_tokens',
+                'oauth_authorization_codes',
+                'oauth_clients',
+            ] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->delete();
                 }

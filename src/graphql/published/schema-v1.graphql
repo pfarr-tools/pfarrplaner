@@ -1,0 +1,290 @@
+"""
+Externe, ausschließlich lesende GraphQL-API von Pfarrplaner, Hauptversion 1.
+
+Die API ist unabhängig von der Produktversion und von internen
+Eloquent-Modellen. Alle Zugriffe benötigen ein OAuth-2.0-Access-Token oder
+ein persönliches Sanctum-Token mit explizitem Lesescope. Mutation- und
+Subscription-Operationen sind nicht Teil dieses Vertrags.
+"""
+schema {
+  query: Query
+}
+
+"""
+ISO-8601-Zeitpunkt in UTC mit dem Suffix Z, zum Beispiel 2026-06-14T08:30:00Z.
+Ausgaben werden immer in UTC serialisiert.
+"""
+scalar DateTime
+
+"""
+Kalendertag im Format YYYY-MM-DD in der fachlichen Zeitzone Europe/Berlin.
+"""
+scalar Date
+
+"""
+Nicht-negative Dateigröße in Bytes, serialisiert als dezimale Zeichenkette, damit
+keine 32-Bit- oder JavaScript-Präzisionsgrenzen verletzt werden.
+"""
+scalar ByteCount
+
+"""Fachlicher Status eines Kalendereintrags."""
+enum CalendarEntryStatus {
+  CONFIRMED
+  TENTATIVE
+  CANCELLED
+}
+
+"""Sortierung der Kalendereinträge innerhalb der autorisierten Ergebnismenge."""
+enum CalendarEntrySortOrder {
+  STARTS_AT_ASC
+  STARTS_AT_DESC
+}
+
+"""Filter für autorisierte Kalendereinträge. Filter können die Autorisierung nicht erweitern."""
+input CalendarEntryFilter {
+  types: [String!]
+  sourceTypes: [String!]
+  cityIds: [ID!]
+  organizationIds: [ID!]
+  placeIds: [ID!]
+  personIds: [ID!]
+  tagIds: [ID!]
+  statuses: [CalendarEntryStatus!]
+  busy: Boolean
+}
+
+"""Filter für autorisierte Gottesdienste. Filter können die Autorisierung nicht erweitern."""
+input ServiceFilter {
+  cityIds: [ID!]
+  organizationIds: [ID!]
+  placeIds: [ID!]
+  personIds: [ID!]
+  tagIds: [ID!]
+  statuses: [CalendarEntryStatus!]
+}
+
+"""Wurzel der ausschließlich lesenden API. Es gibt bewusst keine Mutation- oder Subscription-Wurzel."""
+type Query {
+  """Version des GraphQL-v1-Vertrags, unabhängig von der Produktversion."""
+  apiVersion: String!
+
+  """Identität und effektive Lesescopes des aufrufenden Zugangs."""
+  viewer: Viewer!
+
+  """Autorisierte Kalendereinträge im Zeitraum, cursorbasiert begrenzt (Scope calendars:read)."""
+  calendarEntries(
+    from: DateTime!
+    to: DateTime!
+    filter: CalendarEntryFilter
+    order: CalendarEntrySortOrder = STARTS_AT_ASC
+    first: Int = 50
+    after: String
+  ): CalendarEntryConnection!
+
+  """Einzelner autorisierter Kalendereintrag; nicht sichtbare IDs liefern null (Scope calendars:read)."""
+  calendarEntry(id: ID!): CalendarEntry
+
+  """Autorisierte Gottesdienste im Zeitraum, cursorbasiert begrenzt (Scope services:read)."""
+  services(
+    from: DateTime!
+    to: DateTime!
+    filter: ServiceFilter
+    first: Int = 50
+    after: String
+  ): ServiceConnection!
+
+  """Einzelner autorisierter Gottesdienst; nicht sichtbare IDs liefern null (Scope services:read)."""
+  service(id: ID!): Service
+
+  """Freigegebene Orte im organisatorischen Geltungsbereich (Scope places:read)."""
+  places(first: Int = 50, after: String): PlaceConnection!
+
+  """Einzelner freigegebener Ort; nicht sichtbare IDs liefern null (Scope places:read)."""
+  place(id: ID!): Place
+
+  """Freigegebene Organisationen im organisatorischen Geltungsbereich (Scope organizations:read)."""
+  organizations(first: Int = 50, after: String): OrganizationConnection!
+
+  """Einzelne freigegebene Organisation; nicht sichtbare IDs liefern null (Scope organizations:read)."""
+  organization(id: ID!): Organization
+
+  """Dokumentmetadaten eines autorisierten Dokumentartefakts (Scope documents:read)."""
+  document(id: ID!): Document
+}
+
+"""Identität und effektive Berechtigungen des Zugangs."""
+type Viewer {
+  """Subjektart: user oder service_account."""
+  subjectType: String!
+
+  """Effektive Lesescopes des Tokens."""
+  scopes: [String!]!
+
+  """Gebundene Organisation bei organisationsbezogenen Dienstkonten."""
+  organization: Organization
+}
+
+"""Seiteninformation einer cursorbasierten Verbindung."""
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+"""Begrenzte Liste autorisierter Kalendereinträge."""
+type CalendarEntryConnection {
+  nodes: [CalendarEntry!]!
+  pageInfo: PageInfo!
+}
+
+"""Begrenzte Liste autorisierter Gottesdienste."""
+type ServiceConnection {
+  nodes: [Service!]!
+  pageInfo: PageInfo!
+}
+
+"""Begrenzte Liste freigegebener Orte."""
+type PlaceConnection {
+  nodes: [Place!]!
+  pageInfo: PageInfo!
+}
+
+"""Begrenzte Liste freigegebener Organisationen."""
+type OrganizationConnection {
+  nodes: [Organization!]!
+  pageInfo: PageInfo!
+}
+
+"""Autorisierter Eintrag aus dem zentralen Kalender-Read-Model."""
+type CalendarEntry {
+  """Stabile opake Kennung."""
+  id: ID!
+
+  """Stabile fachliche UUID des Eintrags, kompatibel zu iCalendar-UIDs."""
+  uid: String!
+
+  """Fachlicher Eintragstyp."""
+  type: String!
+
+  """Quellalias, zum Beispiel service oder absence."""
+  sourceType: String!
+
+  """Titel des Eintrags."""
+  title: String!
+
+  """Beschreibung des Eintrags."""
+  description: String!
+
+  """Textuelle Ortsangabe."""
+  location: String!
+
+  """Beginn in UTC."""
+  startsAt: DateTime!
+
+  """Exklusives Ende in UTC."""
+  endsAt: DateTime!
+
+  """Ob der Eintrag ganztägig ist."""
+  allDay: Boolean!
+
+  """Anzeige-Zeitzone des Eintrags."""
+  timezone: String!
+
+  """Fachlicher Status."""
+  status: CalendarEntryStatus!
+
+  """Ob der Zeitraum belegt ist."""
+  busy: Boolean!
+
+  """Kategorien des Eintrags."""
+  categories: [String!]!
+
+  """Stabile Serienkennung, sofern der Eintrag zu einer Serie gehört."""
+  seriesUid: String
+
+  """Serienvorkommens-Kennung, sofern der Eintrag eine Ausnahme ist."""
+  recurrenceId: String
+
+  """Ob der Eintrag eine Serienausnahme darstellt."""
+  isException: Boolean!
+
+  """Autorisierte Mitwirkende; personenbezogene Daten werden nur innerhalb der Sichtbarkeit geliefert."""
+  participants: [CalendarEntryParticipant!]!
+
+  """Zugeordnete, für den Zugang freigegebene Orte (zusätzlich Scope places:read erforderlich)."""
+  places: [Place!]!
+
+  """Zugeordnete, für den Zugang freigegebene Organisationen (zusätzlich Scope organizations:read erforderlich)."""
+  organizations: [Organization!]!
+
+  """Zugeordnete Tags."""
+  tags: [Tag!]!
+}
+
+"""Mitwirkung an einem Kalendereintrag."""
+type CalendarEntryParticipant {
+  person: Person!
+  role: String!
+}
+
+"""Minimal freigegebene Personendaten ohne Kontakt- oder Kontodetails."""
+type Person {
+  id: ID!
+  displayName: String!
+}
+
+"""Autorisierter Gottesdienst mit explizit freigegebenen Feldern."""
+type Service {
+  id: ID!
+  title: String!
+  description: String!
+  """Kalendertag in Europe/Berlin."""
+  date: Date!
+  """Uhrzeit im Format HH:MM in Europe/Berlin, sofern nicht ganztägig."""
+  time: String
+  allDay: Boolean!
+  place: Place
+  organization: Organization
+  participants: [CalendarEntryParticipant!]!
+  tags: [Tag!]!
+}
+
+"""Minimal freigegebener Ort."""
+type Place {
+  id: ID!
+  name: String!
+  cityName: String!
+}
+
+"""Minimal freigegebene Organisation."""
+type Organization {
+  id: ID!
+  name: String!
+  type: String!
+}
+
+"""Freigegebener Tag."""
+type Tag {
+  id: ID!
+  name: String!
+}
+
+"""Metadaten eines unveränderlichen Dokumentartefakts."""
+type Document {
+  id: ID!
+  filename: String!
+  kind: String!
+  mimeType: String!
+  size: ByteCount!
+  checksum: String!
+  createdAt: DateTime!
+  """Kurzlebiger, signierter Downloadlink; wird erst beim Abfragen dieses Feldes erzeugt."""
+  download: FileDownload
+}
+
+"""Kurzlebiger Downloadlink für genau ein Dokument und einen Zugriffskontext."""
+type FileDownload {
+  """Opake HTTPS-URL; interne Struktur ist kein öffentlicher Vertrag."""
+  url: String!
+  """Ablaufzeitpunkt des Links in UTC."""
+  expiresAt: DateTime!
+}

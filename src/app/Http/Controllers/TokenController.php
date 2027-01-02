@@ -30,11 +30,13 @@
 
 namespace App\Http\Controllers;
 
+use App\GraphQL\Auth\GraphqlScope;
 use App\Models\People\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -62,14 +64,15 @@ class TokenController extends Controller
         Gate::authorize('update', $user);
         $tokens = $user->tokens;
         $token = null;
+        $availableScopes = GraphqlScope::descriptions();
 
-        return Inertia::render('tokens', compact('tokens', 'token'));
+        return Inertia::render('tokens', compact('tokens', 'token', 'availableScopes'));
     }
 
     /**
      * Create a new personal access token from the validated request.
      *
-     * @param  Request  $request  Request containing the token title.
+     * @param  Request  $request  Request containing the token title and optional scopes.
      * @return Response Inertia response with the new token and all tokens.
      */
     public function create(Request $request): Response
@@ -77,12 +80,28 @@ class TokenController extends Controller
         $user = Auth::user();
         abort_unless($user instanceof User, 401);
         Gate::authorize('update', $user);
-        $request->validate(['title' => 'required|string']);
-        $title = $request->input('title');
-        $token = $user->createToken(is_string($title) ? $title : '');
+        /** @var array<string, mixed> $validated */
+        $validated = $request->validate([
+            'title' => 'required|string|max:191',
+            'scopes' => ['nullable', 'array'],
+            'scopes.*' => ['string', Rule::in(GraphqlScope::values())],
+        ]);
+        $title = is_string($validated['title'] ?? null) ? $validated['title'] : '';
+        $scopes = [];
+        $rawScopes = $validated['scopes'] ?? [];
+        if (is_array($rawScopes)) {
+            foreach ($rawScopes as $scope) {
+                if (is_string($scope) && GraphqlScope::tryFrom($scope) !== null) {
+                    $scopes[] = $scope;
+                }
+            }
+        }
+        $abilities = $scopes !== [] ? $scopes : ['*'];
+        $token = $user->createToken($title, $abilities);
         $tokens = $user->tokens;
+        $availableScopes = GraphqlScope::descriptions();
 
-        return Inertia::render('tokens', compact('tokens', 'token'));
+        return Inertia::render('tokens', compact('tokens', 'token', 'availableScopes'));
     }
 
     /**

@@ -1677,3 +1677,37 @@ Die Einrichtung meldet getrennt Fehler bei Vorbereitung, Gerät/Browser und Serv
 Prüfen Sie bei Domainfehlern `APP_URL`, `PASSKEYS_RELYING_PARTY_ID` und `PASSKEYS_ALLOWED_ORIGINS` gegen die öffentliche HTTPS-Adresse, einschließlich Port und Reverse-Proxy-Konfiguration. Bei Gerätefehlern sind Bildschirmsperre, Browser und Passkey-Anbieter zu prüfen. Es gibt keine Einschränkung auf USB-/NFC-Schlüssel; auffindbare Passkeys mit PIN/Biometrie bleiben erforderlich. Die Anmeldung per E-Mail bleibt unverändert verfügbar. Weitere Schritte stehen im [Sicherheitskapitel](../manual/administratorhandbuch/sicherheit.md#fehler-bei-der-passkey-einrichtung-zuordnen).
 
 Diese Diagnoseänderung benötigt keine Migration und keine neue Umgebungsvariable. Vor dem Produktiv-Update gelten weiterhin die Backup-Prüfungen dieses Handbuchs. Ein Rollback auf das zuvor verwendete Anwendungsimage benötigt keine Datenbankrücksetzung; vorhandene Passkeys bleiben erhalten.
+
+## Externe GraphQL-API und OAuth 2.0
+
+Die externen Lesezugriffe laufen über `POST /api/graphql/v1` und die
+OAuth-Endpunkte unter `/oauth/...`; sie sind von der internen API getrennt und
+erfordern ausschließlich Lesescopes. Die Migration
+`2027_01_03_000000_create_graphql_oauth_tables` legt die Tabellen für Clients,
+Autorisierungscodes, Tokens und Downloadfreigaben an. Diese Tabellen gehören
+zur Datenbanksicherung; Secrets und Tokens werden nur gehasht gespeichert.
+Vor der Übernahme sichern Sie Datenbank und MinIO, prüfen die Wiederherstellung
+und halten das vorherige Image bereit. Ein Rückfall erfolgt über die
+verifizierte Sicherung und das vorherige Image.
+
+Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
+(Standardwerte in `src/config/graphql.php` und `src/config/oauth.php`):
+
+- `GRAPHQL_MAX_QUERY_DEPTH`, `GRAPHQL_MAX_QUERY_COMPLEXITY`,
+  `GRAPHQL_MAX_ALIASES`, `GRAPHQL_MAX_OPERATIONS`,
+  `GRAPHQL_MAX_PAYLOAD_BYTES`, `GRAPHQL_MAX_TOKENS`,
+  `GRAPHQL_MAX_EXECUTION_SECONDS`, `GRAPHQL_RATE_LIMIT_MAX_COST`
+- `GRAPHQL_INTROSPECTION_ENABLED` (Standard `false`)
+- `GRAPHQL_DOWNLOAD_TTL_SECONDS` (Standard `300`),
+  `GRAPHQL_DOWNLOAD_REQUIRE_HTTPS` (Standard `true`),
+  `GRAPHQL_DOWNLOAD_BEARER_ONLY_ALLOWED` (Standard `false`)
+- `OAUTH_ACCESS_TOKEN_TTL_SECONDS` (Standard `900`),
+  `OAUTH_REFRESH_TOKEN_TTL_SECONDS` (Standard `2592000`),
+  `OAUTH_AUTHORIZATION_CODE_TTL_SECONDS` (Standard `300`)
+
+Die Download-URLs müssen im Produktivbetrieb über HTTPS erreichbar sein und
+dürfen nicht in gemeinsam genutzten Caches oder Logs landen. Eine Aktivierung
+von Introspection oder reinen Bearer-Downloadlinks ist eine bewusste
+Sicherheitsentscheidung und sollte nur temporär erfolgen. Die fachliche
+Dokumentation steht im Technischen Handbuch unter
+[Externe GraphQL-API v1](../manual/technikhandbuch/graphql-api.md).

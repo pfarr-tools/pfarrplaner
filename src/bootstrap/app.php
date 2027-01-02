@@ -114,6 +114,14 @@ return Application::configure(basePath: dirname(__DIR__))
             RequireSecurityOnboarding::class,
         ]);
 
+        // Zustandslose Gruppen für die getrennte externe GraphQL- und OAuth-Schicht.
+        $middleware->group('graphql', [
+            SubstituteBindings::class,
+        ]);
+        $middleware->group('oauth', [
+            SubstituteBindings::class,
+        ]);
+
         // Middleware aliases
         $middleware->alias([
             'auth' => Authenticate::class,

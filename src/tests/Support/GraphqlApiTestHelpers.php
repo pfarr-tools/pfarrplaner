@@ -1,0 +1,313 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace Tests\Support;
+
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\GraphQL\Auth\GraphqlScope;
+use App\Models\Calendar\CalendarEntry;
+use App\Models\DocumentArtifact;
+use App\Models\Location;
+use App\Models\People\User;
+use App\Models\Places\City;
+use App\Models\Service;
+use App\Models\Tag;
+use App\Services\DocumentArtifactService;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Testhilfen für authentifizierte GraphQL-, OAuth- und Downloadprüfungen.
+ */
+trait GraphqlApiTestHelpers
+{
+    /**
+     * Erzeugt einen offiziellen Benutzer mit optionalen Gemeindeberechtigungen.
+     *
+     * @param  list<int|string>  $cityIds  Gemeinden mit Leserecht.
+     * @param  array<string, mixed>  $attributes  Zusätzliche Benutzerattribute.
+     */
+    protected function graphqlUser(array $cityIds = [], array $attributes = []): User
+    {
+        $user = User::factory()->create(array_merge([
+            'is_official_user' => true,
+            'is_locked' => false,
+        ], $attributes));
+        foreach ($cityIds as $cityId) {
+            $user->cities()->attach($cityId, ['permission' => 'r']);
+        }
+
+        return $user;
+    }
+
+    /**
+     * Erzeugt ein persönliches Sanctum-Token mit den angegebenen Lesescopes.
+     *
+     * @param  list<string>|list<GraphqlScope>  $scopes  Lesescopes.
+     */
+    protected function graphqlPersonalToken(User $user, array $scopes): string
+    {
+        $abilities = [];
+        foreach ($scopes as $scope) {
+            $abilities[] = $scope instanceof GraphqlScope ? $scope->value : $scope;
+        }
+
+        return $user->createToken('GraphQL-Test', $abilities)->plainTextToken;
+    }
+
+    /**
+     * Führt eine GraphQL-Anfrage mit optionalem Bearer-Token aus.
+     *
+     * @param  array<string, mixed>|null  $variables  GraphQL-Variablen.
+     * @param  array<string, string>  $headers  Zusätzliche Header.
+     * @return TestResponse<Response> Antwort.
+     */
+    protected function graphqlRequest(
+        ?string $token,
+        string $query,
+        ?array $variables = null,
+        array $headers = [],
+    ): TestResponse {
+        $this->flushHeaders();
+        $request = $this;
+        if ($token !== null) {
+            $request = $request->withToken($token);
+        }
+        foreach ($headers as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
+
+        return $request->postJson(route('graphql.v1'), array_filter([
+            'query' => $query,
+            'variables' => $variables,
+        ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    /**
+     * Erzeugt einen einfachen Kalendereintrag im zentralen Read Model.
+     *
+     * @param  list<int|string>  $cityIds  Zugeordnete Gemeinden.
+     * @param  array<string, mixed>  $attributes  Überschreibende Attribute.
+     */
+    protected function calendarEntry(
+        array $cityIds,
+        CalendarEntryVisibility $visibility = CalendarEntryVisibility::INTERNAL,
+        array $attributes = [],
+    ): CalendarEntry {
+        $title = is_string($attributes['title'] ?? null) ? $attributes['title'] : 'Eintrag';
+        $entry = CalendarEntry::query()->create(array_merge([
+            'uuid' => (string) Str::uuid(),
+            'source_type' => 'service',
+            'source_id' => (string) fake()->unique()->numberBetween(1000, 999999),
+            'source_key' => '',
+            'type' => 'service',
+            'title' => $title,
+            'description' => 'Beschreibung',
+            'location' => 'Ort',
+            'starts_at' => CarbonImmutable::parse('2026-06-14 08:30:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-14 09:30:00', 'Europe/Berlin')->utc(),
+            'all_day' => false,
+            'timezone' => 'Europe/Berlin',
+            'status' => 'confirmed',
+            'busy' => true,
+            'visibility' => $visibility->value,
+            'categories' => ['Gottesdienst'],
+            'revision' => 1,
+            'content_hash' => hash('sha256', $title.(string) microtime(true)),
+        ], $attributes));
+        $entry->cities()->sync($cityIds);
+
+        return $entry;
+    }
+
+    /**
+     * Erzeugt einen Gottesdienst samt passendem Kalender-Read-Model-Eintrag.
+     *
+     * @param  list<User>  $participants  Mitwirkende.
+     * @param  list<Tag>  $tags  Tags.
+     */
+    protected function graphqlService(
+        City $city,
+        ?Location $location = null,
+        array $participants = [],
+        array $tags = [],
+        ?CarbonImmutable $startsAt = null,
+        string $title = 'Gottesdienst',
+    ): Service {
+        $start = $startsAt ?? CarbonImmutable::parse('2026-06-14 08:30:00', 'Europe/Berlin');
+        $service = $this->quietService([
+            'city_id' => $city->id,
+            'location_id' => $location?->id,
+            'title' => $title,
+            'description' => 'Gottesdienstbeschreibung',
+            'date' => $start->copy()->utc(),
+            'time' => $start->format('H:i'),
+            'end' => $start->copy()->addHour()->utc(),
+            'event_class' => 'service',
+            'is_allday' => false,
+        ]);
+        foreach ($participants as $participant) {
+            $service->participants()->attach($participant->id, ['category' => 'P']);
+        }
+        foreach ($tags as $tag) {
+            $service->tags()->attach($tag->id);
+        }
+        $entry = $this->calendarEntry(
+            [$city->id],
+            CalendarEntryVisibility::PUBLIC,
+            [
+                'source_type' => 'service',
+                'source_id' => $this->keyString($service->getKey()),
+                'title' => $title,
+                'starts_at' => $start->utc(),
+                'ends_at' => $start->copy()->addHour()->utc(),
+            ],
+        );
+        if ($location !== null) {
+            $entry->locations()->sync([$location->id]);
+        }
+        if ($tags !== []) {
+            $tagIds = [];
+            foreach ($tags as $tag) {
+                $tagIds[] = $tag->getKey();
+            }
+            $entry->tags()->sync($tagIds);
+        }
+        if ($participants !== []) {
+            $pivot = [];
+            foreach ($participants as $participant) {
+                $pivot[$participant->id] = ['role' => 'participant'];
+            }
+            $entry->users()->sync($pivot);
+        }
+
+        return $service;
+    }
+
+    /**
+     * Speichert ein privates Dokumentartefakt im Testobjektspeicher.
+     *
+     * @param  array<string, mixed>  $snapshot  Metadatensnapshot.
+     */
+    protected function documentArtifact(
+        string $content = 'Dokumentinhalt',
+        array $snapshot = [],
+        ?string $ownerType = null,
+        ?string $ownerId = null,
+        ?int $createdBy = null,
+        string $kind = 'report',
+        string $mimeType = 'text/plain',
+    ): DocumentArtifact {
+        return app(DocumentArtifactService::class)->store(
+            $content,
+            $kind,
+            $mimeType,
+            $snapshot,
+            $ownerType,
+            $ownerId,
+            $createdBy,
+        );
+    }
+
+    /**
+     * Extrahiert den ersten Fehlercode aus einer GraphQL-Antwort.
+     *
+     * @param  TestResponse<Response>  $response  Antwort.
+     */
+    protected function graphqlErrorCode(TestResponse $response): ?string
+    {
+        $errors = $response->json('errors');
+        if (! is_array($errors)) {
+            return null;
+        }
+        $first = $errors[0] ?? null;
+        if (! is_array($first) || ! is_array($first['extensions'] ?? null)) {
+            return null;
+        }
+        $code = $first['extensions']['code'] ?? null;
+
+        return is_string($code) ? $code : null;
+    }
+
+    /**
+     * Erzeugt einen Gottesdienst ohne Modellereignisse/Projektion für Testfixtures.
+     *
+     * @param  array<string, mixed>  $attributes  Modellattribute.
+     */
+    protected function quietService(array $attributes): Service
+    {
+        $service = Service::factory()->make($attributes);
+        $service->saveQuietly();
+
+        return $service;
+    }
+
+    /**
+     * Wandelt eine skalare Kennung sicher in Text um.
+     */
+    protected function keyString(mixed $value): string
+    {
+        return is_int($value) || is_string($value) ? (string) $value : '';
+    }
+
+    /**
+     * Liefert den ersten Fehler einer GraphQL-Antwort als Array.
+     *
+     * @param  TestResponse<Response>  $response  Antwort.
+     * @return array<string, mixed>
+     */
+    protected function firstGraphqlError(TestResponse $response): array
+    {
+        $errors = $response->json('errors');
+        if (! is_array($errors) || ! is_array($errors[0] ?? null)) {
+            return [];
+        }
+        $result = [];
+        foreach ($errors[0] as $key => $value) {
+            $result[(string) $key] = $value;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Liefert die Extensions des ersten GraphQL-Fehlers.
+     *
+     * @param  TestResponse<Response>  $response  Antwort.
+     * @return array<string, mixed>
+     */
+    protected function firstGraphqlErrorExtensions(TestResponse $response): array
+    {
+        $error = $this->firstGraphqlError($response);
+        $extensions = $error['extensions'] ?? null;
+        if (! is_array($extensions)) {
+            return [];
+        }
+        $result = [];
+        foreach ($extensions as $key => $value) {
+            $result[(string) $key] = $value;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Erzeugt einen Cache-Schlüssel für die Testisolation.
+     */
+    protected function uniqueGraphqlKey(string $prefix): string
+    {
+        return $prefix.'-'.Str::uuid()->toString();
+    }
+}

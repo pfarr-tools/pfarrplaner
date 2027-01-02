@@ -781,6 +781,24 @@ Aufrufe bleiben bewusst außerhalb der automatisierten Prüfung und werden im
 Review begutet. Die Namens- und Schichtkonventionen stehen in
 [`src/AGENTS.md`](../../../src/AGENTS.md).
 
+
+### Getrennte externe Read-only-GraphQL-API
+
+Die externe GraphQL-v1-Schnittstelle unter `/api/graphql/v1` ist von der
+internen frontendgebundenen API getrennt. Sie verwendet `webonyx/graphql-php`
+und baut das ausführbare Schema ausschließlich aus der versionierten SDL
+`src/graphql/schema-v1.graphql` auf; Eloquent-Modelle und Relationen werden
+nicht automatisch veröffentlicht. Die Bausteine unter `app/GraphQL` hängen
+nicht von HTTP-Controllern ab und nutzen die zentralen Kalender-Read-Models,
+Organisationsgrenzen, Policies sowie den gemeinsamen Dokumentartefakt- und
+Downloadservice. Request-isolierte Resolver-Kontexte, autorisiertes
+Batch-Loading, Mengen-, Komplexitäts-, Zeit- und Ratenlimits sichern den
+Betrieb unter Octane ab. Die verbindlichen Entscheidungen stehen in
+[ADR 008](adr/008-externe-graphql-api.md) und
+[ADR 009](adr/009-oauth-tokens-und-dateidownloads.md); die
+Entwicklerdokumentation mit Abfragen, Auth-Beispielen und Fehlercodes steht im
+Kapitel [Externe GraphQL-API v1](graphql-api.md).
+
 ### Werkzeugwahl
 
 Für die Architekturprüfung wird bewusst kein eigenes Pest-Architecture-Plugin und

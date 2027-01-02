@@ -229,6 +229,27 @@ Der aufrufende Benutzer muss die zugehörige Abwesenheit bearbeiten dürfen. Die
 | `GET` | `/api/rites/find/{query}` | `auth:sanctum,api` | Suche in Kasualien |
 | `DELETE` | `/api/occurence/{occurence}` | `auth:sanctum,api` | einzelnes Vorkommen löschen |
 
+
+## Externe GraphQL-API und OAuth 2.0
+
+Die interne JSON-API bleibt unverändert. Für neue externe Lesezugriffe steht
+eine getrennte, versionierte GraphQL-Schnittstelle bereit; eine zusätzliche
+allgemeine REST-API wird nicht eingeführt.
+
+| Methode | Pfad | Schutz | Zweck |
+|---|---|---|---|
+| `POST` | `/api/graphql/v1` | Bearer mit Lesescope | autorisierte GraphQL-Leseabfragen (v1) |
+| `GET` | `/api/graphql/v1/downloads/{token}` | opaker signierter Link; bei vertraulichen Dateien zusätzlich Bearer mit `documents:read` | private Datei streamen |
+| `GET`/`POST` | `/oauth/authorize` | Web-Sitzung | OAuth-Zustimmung für Authorization Code mit PKCE |
+| `POST` | `/oauth/token` | Client-Authentifizierung/PKCE | Authorization Code, Refresh und Client Credentials |
+| `POST` | `/oauth/revoke` | Client-Authentifizierung | OAuth-Token widerrufen |
+| `POST` | `/oauth/introspect` | Client-Authentifizierung | Tokenstatus prüfen |
+| `GET`/`POST` | `/user/integrations` (und Unterrouten) | Web-Sitzung | eigene OAuth-Clients und Grants verwalten; organisationsbezogene Integrationen nur mit Adminrechten |
+
+Die GraphQL-API kennt bewusst keine Mutations, Subscriptions oder
+Schreibscopes. Details und Beispiele stehen in
+[Externe GraphQL-API v1](graphql-api.md).
+
 ## Anmerkungen zur Pflege
 
 - Öffentliche API-Routen dürfen nur mit ausdrücklicher fachlicher Begründung angelegt werden. Standard ist immer `auth:sanctum,api`.

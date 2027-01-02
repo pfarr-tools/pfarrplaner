@@ -1,0 +1,417 @@
+<?php
+
+/*
+ * Pfarrplaner
+ *
+ * @package Pfarrplaner
+ * @author Christoph Fischer <chris@toph.de>
+ * @copyright (c) Christoph Fischer, https://christoph-fischer.org
+ * @license https://www.gnu.org/licenses/gpl-3.0.txt GPL 3.0 or later
+ * @link https://github.com/pfarr-tools/pfarrplaner
+ * @version git: $Id$
+ */
+
+namespace Tests\Feature;
+
+use App\Calendar\Enums\CalendarEntryVisibility;
+use App\GraphQL\Auth\GraphqlScope;
+use App\GraphQL\Support\GraphqlIdCodec;
+use App\Models\Location;
+use App\Models\Organization;
+use App\Models\Places\City;
+use App\Models\Tag;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\GraphqlApiTestHelpers;
+use Tests\TestCase;
+
+/**
+ * Prüft autorisierte Kalender-/Gottesdienstabfragen, Filter, Pagination, Datenschutz und N+1.
+ */
+final class GraphqlCalendarQueryFeatureTest extends TestCase
+{
+    use GraphqlApiTestHelpers;
+    use RefreshDatabase;
+
+    public function test_calendar_entries_are_filtered_by_current_user_rights_and_filters_cannot_expand(): void
+    {
+        $cityA = City::factory()->createOne();
+        $cityB = City::factory()->createOne();
+        $user = $this->graphqlUser([$cityA->id]);
+        $other = $this->graphqlUser([$cityB->id]);
+        $this->calendarEntry([$cityA->id], CalendarEntryVisibility::PUBLIC, ['title' => 'Öffentlich A']);
+        $this->calendarEntry([$cityA->id], CalendarEntryVisibility::INTERNAL, ['title' => 'Intern A']);
+        $this->calendarEntry([$cityB->id], CalendarEntryVisibility::INTERNAL, ['title' => 'Intern B']);
+        $ownPrivate = $this->calendarEntry([$cityA->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Privat eigen']);
+        $ownPrivate->users()->attach($user->id, ['role' => 'participant']);
+        $foreignPrivate = $this->calendarEntry([$cityA->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Privat fremd']);
+        $foreignPrivate->users()->attach($other->id, ['role' => 'participant']);
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
+
+        $response = $this->graphqlRequest($token, '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { id uid title description startsAt endsAt status busy categories }
+              }
+            }
+        ')->assertOk();
+        $titles = $this->nodeTitles($response->json('data.calendarEntries.nodes'));
+        self::assertContains('Öffentlich A', $titles);
+        self::assertContains('Intern A', $titles);
+        self::assertContains('Privat eigen', $titles);
+        self::assertNotContains('Intern B', $titles);
+        self::assertNotContains('Privat fremd', $titles);
+
+        $foreignId = GraphqlIdCodec::encode('city', $cityB->id);
+        $filtered = $this->graphqlRequest($token, '
+            query($city: ID!) {
+              calendarEntries(
+                from: "2026-06-01T00:00:00Z",
+                to: "2026-06-30T23:59:59Z",
+                filter: { cityIds: [$city] }
+              ) { nodes { title } }
+            }
+        ', ['city' => $foreignId])->assertOk();
+        self::assertSame([], $filtered->json('data.calendarEntries.nodes'));
+
+        $ownId = GraphqlIdCodec::encode('calendarEntry', $ownPrivate->uuid);
+        $foreignEntryId = GraphqlIdCodec::encode('calendarEntry', $foreignPrivate->uuid);
+        $this->graphqlRequest($token, 'query($id: ID!) { calendarEntry(id: $id) { title } }', ['id' => $ownId])
+            ->assertOk()
+            ->assertJsonPath('data.calendarEntry.title', 'Privat eigen');
+        $this->graphqlRequest($token, 'query($id: ID!) { calendarEntry(id: $id) { title } }', ['id' => $foreignEntryId])
+            ->assertOk()
+            ->assertJsonPath('data.calendarEntry', null);
+        $this->graphqlRequest($token, '{ calendarEntry(id: "ungueltig") { title } }')
+            ->assertOk()
+            ->assertJsonPath('data.calendarEntry', null);
+
+        // Rechteentzug wirkt beim nächsten Request sofort.
+        $user->cities()->detach($cityA->id);
+        $afterRevocation = $this->graphqlRequest($token, '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { title }
+              }
+            }
+        ')->assertOk();
+        self::assertNotContains('Intern A', $this->nodeTitles($afterRevocation->json('data.calendarEntries.nodes')));
+        self::assertContains('Privat eigen', $this->nodeTitles($afterRevocation->json('data.calendarEntries.nodes')));
+    }
+
+    public function test_cursor_pagination_range_limits_and_time_semantics(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
+        $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, [
+            'title' => 'Erster',
+            'starts_at' => CarbonImmutable::parse('2026-06-14 08:30:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-14 09:30:00', 'Europe/Berlin')->utc(),
+        ]);
+        $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, [
+            'title' => 'Zweiter',
+            'starts_at' => CarbonImmutable::parse('2026-06-14 10:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-14 11:00:00', 'Europe/Berlin')->utc(),
+        ]);
+        $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, [
+            'title' => 'Dritter',
+            'starts_at' => CarbonImmutable::parse('2026-06-14 12:00:00', 'Europe/Berlin')->utc(),
+            'ends_at' => CarbonImmutable::parse('2026-06-14 13:00:00', 'Europe/Berlin')->utc(),
+        ]);
+
+        $page1 = $this->graphqlRequest($token, '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z", first: 2) {
+                nodes { id uid title startsAt }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+        ')->assertOk();
+        self::assertSame(['Erster', 'Zweiter'], $this->nodeTitles($page1->json('data.calendarEntries.nodes')));
+        self::assertTrue($page1->json('data.calendarEntries.pageInfo.hasNextPage'));
+        self::assertSame('2026-06-14T06:30:00Z', $page1->json('data.calendarEntries.nodes.0.startsAt'));
+        $cursor = $page1->json('data.calendarEntries.pageInfo.endCursor');
+        self::assertIsString($cursor);
+
+        $page2 = $this->graphqlRequest($token, '
+            query($after: String) {
+              calendarEntries(
+                from: "2026-06-01T00:00:00Z",
+                to: "2026-06-30T23:59:59Z",
+                first: 2,
+                after: $after
+              ) {
+                nodes { title }
+                pageInfo { hasNextPage endCursor }
+              }
+            }
+        ', ['after' => $cursor])->assertOk();
+        self::assertSame(['Dritter'], $this->nodeTitles($page2->json('data.calendarEntries.nodes')));
+        self::assertFalse($page2->json('data.calendarEntries.pageInfo.hasNextPage'));
+
+        $this->graphqlRequest($token, '
+            { calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z", first: 101) { nodes { id } } }
+        ')->assertOk()->assertJsonPath('errors.0.extensions.code', 'INVALID_ARGUMENT');
+        $this->graphqlRequest($token, '
+            { calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z", after: "kaputt") { nodes { id } } }
+        ')->assertOk()->assertJsonPath('errors.0.extensions.code', 'INVALID_ARGUMENT');
+        $this->graphqlRequest($token, '
+            { calendarEntries(from: "2026-01-01T00:00:00Z", to: "2027-06-01T00:00:00Z") { nodes { id } } }
+        ')->assertOk()->assertJsonPath('errors.0.extensions.code', 'INVALID_ARGUMENT');
+    }
+
+    public function test_services_places_organizations_and_person_fields_are_explicitly_scoped(): void
+    {
+        $city = City::factory()->createOne();
+        $organization = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Gemeindeorganisation',
+            'legacy_city_id' => $city->id,
+        ]);
+        $location = Location::factory()->createOne(['city_id' => $city->id, 'name' => 'Stadtkirche']);
+        $tag = Tag::factory()->createOne(['name' => 'Musik']);
+        $user = $this->graphqlUser([$city->id]);
+        $participant = $this->graphqlUser([$city->id], [
+            'first_name' => 'Anna',
+            'last_name' => 'Beispiel',
+            'email' => 'geheim@example.test',
+        ]);
+        $service = $this->graphqlService($city, $location, [$participant], [$tag], null, 'Sonntagsgottesdienst');
+        $token = $this->graphqlPersonalToken($user, [
+            GraphqlScope::SERVICES_READ,
+            GraphqlScope::PLACES_READ,
+            GraphqlScope::ORGANIZATIONS_READ,
+        ]);
+
+        $response = $this->graphqlRequest($token, '
+            query {
+              services(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes {
+                  id
+                  title
+                  description
+                  date
+                  time
+                  allDay
+                  place { id name cityName }
+                  organization { id name type }
+                  participants { person { id displayName } role }
+                  tags { id name }
+                }
+              }
+            }
+        ')->assertOk();
+        $node = $response->json('data.services.nodes.0');
+        self::assertIsArray($node);
+        self::assertSame('Sonntagsgottesdienst', $node['title']);
+        self::assertSame('2026-06-14', $node['date']);
+        self::assertSame('08:30', $node['time']);
+        $place = $node['place'] ?? null;
+        self::assertIsArray($place);
+        self::assertSame('Stadtkirche', $place['name'] ?? null);
+        $organization = $node['organization'] ?? null;
+        self::assertIsArray($organization);
+        self::assertSame('Gemeindeorganisation', $organization['name'] ?? null);
+        $participants = $node['participants'] ?? null;
+        self::assertIsArray($participants);
+        $firstParticipant = $participants[0] ?? null;
+        self::assertIsArray($firstParticipant);
+        $person = $firstParticipant['person'] ?? null;
+        self::assertIsArray($person);
+        self::assertSame('Anna Beispiel', $person['displayName'] ?? null);
+        $tags = $node['tags'] ?? null;
+        self::assertIsArray($tags);
+        $firstTag = $tags[0] ?? null;
+        self::assertIsArray($firstTag);
+        self::assertSame('Musik', $firstTag['name'] ?? null);
+        self::assertStringNotContainsString('geheim@example.test', (string) $response->getContent());
+        $serviceNodeId = $node['id'] ?? null;
+        self::assertIsString($serviceNodeId);
+        self::assertNotSame($this->keyString($service->getKey()), $serviceNodeId);
+
+        $direct = $this->graphqlRequest(
+            $token,
+            'query($id: ID!) { service(id: $id) { id title } }',
+            ['id' => $serviceNodeId],
+        )->assertOk();
+        self::assertSame('Sonntagsgottesdienst', $direct->json('data.service.title'));
+
+        $this->graphqlRequest($token, '{ places { nodes { id name cityName } } }')
+            ->assertOk()
+            ->assertJsonPath('data.places.nodes.0.name', 'Stadtkirche');
+        $this->graphqlRequest($token, '{ organizations { nodes { id name type } } }')
+            ->assertOk()
+            ->assertJsonPath('data.organizations.nodes.0.name', 'Gemeindeorganisation');
+
+        // Fremder Ort und fremde Organisation bleiben auch per Direktzugriff unsichtbar.
+        $foreignCity = City::factory()->createOne();
+        $foreignPlace = Location::factory()->createOne(['city_id' => $foreignCity->id, 'name' => 'Fremdort']);
+        $foreignOrg = Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Fremdorganisation',
+            'legacy_city_id' => $foreignCity->id,
+        ]);
+        $placeId = GraphqlIdCodec::encode('place', $foreignPlace->id);
+        $orgId = GraphqlIdCodec::encode('organization', $foreignOrg->uuid);
+        $this->graphqlRequest($token, 'query($id: ID!) { place(id: $id) { id } }', ['id' => $placeId])
+            ->assertOk()->assertJsonPath('data.place', null);
+        $this->graphqlRequest($token, 'query($id: ID!) { organization(id: $id) { id } }', ['id' => $orgId])
+            ->assertOk()->assertJsonPath('data.organization', null);
+    }
+
+    public function test_reference_queries_do_not_issue_domain_write_statements(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, ['title' => 'Lesezeichen']);
+        $token = $this->graphqlPersonalToken($user, [
+            GraphqlScope::CALENDARS_READ,
+            GraphqlScope::SERVICES_READ,
+            GraphqlScope::PLACES_READ,
+            GraphqlScope::ORGANIZATIONS_READ,
+            GraphqlScope::DOCUMENTS_READ,
+        ]);
+        $writes = [];
+        DB::listen(static function (QueryExecuted $query) use (&$writes): void {
+            $sql = strtolower(ltrim($query->sql));
+            if (preg_match('/^(insert|update|delete|replace)/', $sql) === 1) {
+                $writes[] = $sql;
+            }
+        });
+
+        $this->graphqlRequest($token, '
+            query {
+              apiVersion
+              viewer { subjectType scopes }
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") { nodes { id title } }
+              services(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") { nodes { id } }
+              places { nodes { id } }
+              organizations { nodes { id } }
+            }
+        ')->assertOk();
+
+        self::assertSame([], $writes, 'Leseabfragen dürfen keine fachlichen Schreiboperationen auslösen.');
+    }
+
+    public function test_query_count_remains_constant_for_nested_calendar_entries(): void
+    {
+        $city = City::factory()->createOne();
+        $user = $this->graphqlUser([$city->id]);
+        $token = $this->graphqlPersonalToken($user, [
+            GraphqlScope::CALENDARS_READ,
+            GraphqlScope::PLACES_READ,
+            GraphqlScope::ORGANIZATIONS_READ,
+        ]);
+        $location = Location::factory()->createOne(['city_id' => $city->id, 'name' => 'Ort']);
+        $tag = Tag::factory()->createOne(['name' => 'Tag']);
+        Organization::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'type' => 'parish',
+            'name' => 'Organisation',
+            'legacy_city_id' => $city->id,
+        ]);
+        for ($index = 0; $index < 2; $index++) {
+            $entry = $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, ['title' => 'E'.$index]);
+            $entry->locations()->sync([$location->id]);
+            $entry->tags()->sync([$tag->id]);
+            $entry->users()->attach($user->id, ['role' => 'participant']);
+        }
+        $query = '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes {
+                  title
+                  participants { person { id displayName } role }
+                  places { id name cityName }
+                  organizations { id name }
+                  tags { id name }
+                }
+              }
+            }
+        ';
+        $countSelects = function () use ($token, $query): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->graphqlRequest($token, $query)->assertOk();
+            $selects = 0;
+            foreach (DB::getQueryLog() as $entry) {
+                $sql = is_array($entry) && is_string($entry['query'] ?? null)
+                    ? strtolower(ltrim($entry['query']))
+                    : '';
+                if (str_starts_with($sql, 'select')) {
+                    $selects++;
+                }
+            }
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+
+            return $selects;
+        };
+        $first = $countSelects();
+        for ($index = 2; $index < 6; $index++) {
+            $entry = $this->calendarEntry([$city->id], CalendarEntryVisibility::PUBLIC, ['title' => 'E'.$index]);
+            $entry->locations()->sync([$location->id]);
+            $entry->tags()->sync([$tag->id]);
+            $entry->users()->attach($user->id, ['role' => 'participant']);
+        }
+        $second = $countSelects();
+        self::assertGreaterThan(0, $first);
+        self::assertSame($first, $second, 'Nested Kalenderabfragen dürfen nicht mit der Eintragsanzahl wachsen.');
+    }
+
+    public function test_sequential_requests_with_different_tokens_do_not_leak_data_under_octane_like_reuse(): void
+    {
+        $city = City::factory()->createOne();
+        $userA = $this->graphqlUser([$city->id]);
+        $userB = $this->graphqlUser([$city->id]);
+        $entryA = $this->calendarEntry([$city->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Geheim A']);
+        $entryA->users()->attach($userA->id, ['role' => 'participant']);
+        $entryB = $this->calendarEntry([$city->id], CalendarEntryVisibility::PRIVATE, ['title' => 'Geheim B']);
+        $entryB->users()->attach($userB->id, ['role' => 'participant']);
+        $tokenA = $this->graphqlPersonalToken($userA, [GraphqlScope::CALENDARS_READ]);
+        $tokenB = $this->graphqlPersonalToken($userB, [GraphqlScope::CALENDARS_READ]);
+        $query = '
+            query {
+              calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") {
+                nodes { title }
+              }
+            }
+        ';
+        $first = $this->graphqlRequest($tokenA, $query)->assertOk();
+        $firstTitles = $this->nodeTitles($first->json('data.calendarEntries.nodes'));
+        self::assertContains('Geheim A', $firstTitles);
+        self::assertNotContains('Geheim B', $firstTitles);
+
+        $second = $this->graphqlRequest($tokenB, $query)->assertOk();
+        $secondTitles = $this->nodeTitles($second->json('data.calendarEntries.nodes'));
+        self::assertContains('Geheim B', $secondTitles);
+        self::assertNotContains('Geheim A', $secondTitles);
+    }
+
+    /**
+     * Liest Titel aus einer GraphQL-Knotenliste.
+     *
+     * @param  mixed  $nodes  GraphQL-Knotenliste.
+     * @return list<string>
+     */
+    private function nodeTitles(mixed $nodes): array
+    {
+        if (! is_array($nodes)) {
+            return [];
+        }
+        $titles = [];
+        foreach ($nodes as $node) {
+            if (is_array($node) && is_string($node['title'] ?? null)) {
+                $titles[] = $node['title'];
+            }
+        }
+
+        return $titles;
+    }
+}

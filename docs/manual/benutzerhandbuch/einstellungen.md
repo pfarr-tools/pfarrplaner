@@ -83,11 +83,15 @@ Bei Sitzungen, die Sie nicht kennen oder nicht mehr verwenden, wählen Sie **Bee
 
 Eine Sitzung endet außerdem automatisch nach längerer Untätigkeit oder spätestens nach acht Stunden, auch wenn Sie sie zwischendurch benutzt haben. Gleichzeitig sind höchstens drei Sitzungen je Konto möglich; bei einer weiteren Anmeldung werden die ältesten Sitzungen beendet. Wenn Sie auf mehreren Geräten arbeiten, prüfen Sie die Liste gelegentlich.
 
-### API-Tokens
+### API-Tokens und Integrationen
 
 Unter **API-Tokens** wählen Sie **Tokens verwalten**. Die Tokenverwaltung öffnet eine eigene Seite, auf der Sie Ihre persönlichen Zugangstokens sehen, neue Tokens anlegen und einzelne Tokens löschen (widerrufen) können.
 
 Ein Token wird nur direkt nach dem Anlegen einmal vollständig angezeigt. Kopieren Sie es dann an einen sicheren Ort; später lässt es sich nicht mehr anzeigen. Behandeln Sie Tokens wie Zugangsschlüssel und widerrufen Sie Tokens, die Sie nicht mehr benötigen oder die abhandengekommen sind. Persönliche Tokens werden zum Beispiel für die CalDAV-Anmeldung in Outlook oder für externe API-Clients verwendet.
+
+Für die externe Lese-Schnittstelle können Sie beim Anlegen Lesescopes auswählen, etwa **Kalendereinträge lesen** oder **Gottesdienste lesen**. Diese Tokens dürfen ausschließlich lesen und nur die ausgewählten Bereiche. Ein Token ohne ausdrücklich gewählte Lesescopes funktioniert nicht für die externe GraphQL-Schnittstelle.
+
+Über den Link **OAuth-Clients und Organisationen verwalten** auf der Token-Seite öffnen Sie die Integrationsverwaltung. Dort legen Sie eigene Anwendungen für delegierte Lesezugriffe an, sehen deren Client-Kennung und können Secrets rotieren oder Zugriffe widerrufen. Das Secret wird nur einmal angezeigt. Als Administratorin oder Administrator können Sie dort außerdem organisationsbezogene Integrationen für Ihre zuständigen Organisationen verwalten; diese Zugänge sind an die Organisation und nicht an eine einzelne Person gebunden.
 
 ### Bestätigung bei sicherheitsrelevanten Änderungen
 

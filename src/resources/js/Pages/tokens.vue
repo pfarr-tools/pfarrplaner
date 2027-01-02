@@ -31,6 +31,12 @@
         <Card>
             <CardHeader>API-Tokens verwalten</CardHeader>
             <CardBody>
+                <p>
+                    Persönliche Tokens mit Lesescopes sind für die externe GraphQL-API bestimmt.
+                    <a :href="route('oauth.clients.index')"
+                        >OAuth-Clients und Organisationen verwalten</a
+                    >
+                </p>
                 <table
                     v-if="tokens"
                     class="table table-striped"
@@ -38,6 +44,7 @@
                     <thead>
                         <tr>
                             <th>Bezeichnung</th>
+                            <th>Scopes</th>
                             <th>Angelegt</th>
                             <th />
                         </tr>
@@ -48,6 +55,7 @@
                             :key="key"
                         >
                             <td>{{ listedToken.name }}</td>
+                            <td>{{ formatAbilities(listedToken.abilities) }}</td>
                             <td>
                                 {{ moment(listedToken.created_at).locale('de').format('LLLL') }}
                             </td>
@@ -79,6 +87,31 @@
                     label="Bezeichnung"
                     name="newTokenTitle"
                 />
+                <div class="mb-3">
+                    <fieldset>
+                        <legend>Lesescopes für die externe GraphQL-API</legend>
+                        <div
+                            v-for="(description, scope) in availableScopes"
+                            :key="scope"
+                            class="form-check"
+                        >
+                            <input
+                                :id="`scope-${scope}`"
+                                v-model="selectedScopes"
+                                class="form-check-input"
+                                type="checkbox"
+                                :value="scope"
+                            />
+                            <label
+                                class="form-check-label"
+                                :for="`scope-${scope}`"
+                            >
+                                <code>{{ scope }}</code
+                                >: {{ description }}
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
                 <button
                     class="btn btn-success"
                     title="Token hinzufügen"
@@ -100,7 +133,7 @@ import FormInput from '../components/Ui/forms/FormInput.vue'
 /**
  * Gespeicherter API-Token aus den Inertia-Props.
  *
- * @typedef {{ id: number, name: string, created_at: string, [key: string]: unknown }} ApiToken
+ * @typedef {{ id: number, name: string, abilities?: string[], created_at: string, [key: string]: unknown }} ApiToken
  */
 
 /**
@@ -124,10 +157,23 @@ export default {
             type: Object,
             default: null,
         },
+        availableScopes: {
+            /** @type { import('vue').PropType<Record<string, string>> } */
+            type: Object,
+            /** Liefert die Standard-Lesescopes. */
+            default: () => ({
+                'calendars:read': 'Kalendereinträge lesen',
+                'services:read': 'Gottesdienste lesen',
+                'places:read': 'Orte lesen',
+                'organizations:read': 'Organisationen lesen',
+                'documents:read': 'Dokumente lesen',
+            }),
+        },
     },
     data() {
         return {
             newTokenTitle: '',
+            selectedScopes: ['calendars:read'],
         }
     },
     computed: {
@@ -150,8 +196,32 @@ export default {
         },
     },
     methods: {
+        /**
+         * Legt ein neues persönliches Token mit den gewählten Lesescopes an.
+         *
+         * @returns {void}
+         */
         addToken() {
-            this.$inertia.post(route('tokens.create', { title: this.newTokenTitle }))
+            this.$inertia.post(
+                route('tokens.create'),
+                { title: this.newTokenTitle, scopes: this.selectedScopes },
+                { preserveState: false },
+            )
+        },
+        /**
+         * Formatiert die gespeicherten Fähigkeiten eines Tokens für die Übersicht.
+         *
+         * @param {string[] | undefined} abilities Gespeicherte Fähigkeiten.
+         * @returns {string} Lesbare Scope-Liste.
+         */
+        formatAbilities(abilities) {
+            if (!Array.isArray(abilities) || abilities.length === 0) {
+                return 'Alle Fähigkeiten (nicht für GraphQL)'
+            }
+            if (abilities.includes('*')) {
+                return 'Alle Fähigkeiten (nicht für GraphQL)'
+            }
+            return abilities.join(', ')
         },
         /**
          * Löscht einen API-Token nach einer Rückfrage.

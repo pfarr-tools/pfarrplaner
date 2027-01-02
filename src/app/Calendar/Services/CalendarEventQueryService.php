@@ -46,6 +46,7 @@ class CalendarEventQueryService
     public const DEFAULT_SERVICE_RELATIONS = [
         'city',
         'location',
+        'location.city',
         'participants',
         'pastors',
         'organists',
@@ -94,6 +95,7 @@ class CalendarEventQueryService
         bool $descending = false,
         ?int $limit = null,
         ?CarbonInterface $displayableAt = null,
+        int $offset = 0,
     ): EloquentCollection {
         $this->projection->ensureProjected(['service']);
         $entries = $this->queries->query($this->expandCityFilter($query), $context);
@@ -104,19 +106,30 @@ class CalendarEventQueryService
         }
         $models = $this->loadServices($serviceIds, $relations, $displayableAt);
         $result = [];
+        $seen = 0;
+        $skippedKeys = [];
         foreach ($orderedEntries as $entry) {
             if ($entry->source_type !== 'service' || $entry->source_id === '') {
                 continue;
             }
             $key = (string) $entry->source_id;
+            if (isset($result[$key]) || isset($skippedKeys[$key])) {
+                continue;
+            }
             $service = $models->get($key);
-            if (! $service instanceof Service || isset($result[$key])) {
+            if (! $service instanceof Service) {
                 continue;
             }
             if ($filter !== null && ! $filter($service)) {
                 continue;
             }
             if ($displayableAt !== null && ! $this->isDisplayable($service, $displayableAt)) {
+                continue;
+            }
+            if ($seen < max(0, $offset)) {
+                $seen++;
+                $skippedKeys[$key] = true;
+
                 continue;
             }
             $result[$key] = $service;
@@ -126,6 +139,21 @@ class CalendarEventQueryService
         }
 
         return new EloquentCollection(array_values($result));
+    }
+
+    /**
+     * Liefert einen einzelnen autorisierten Gottesdienst für direkte ID-Abfragen.
+     */
+    public function serviceById(int|string $id, CalendarAccessContext $context): ?Service
+    {
+        $this->projection->ensureProjected(['service']);
+        $entries = $this->queries->findBySource('service', (string) $id, $context);
+        if ($entries->isEmpty()) {
+            return null;
+        }
+        $model = $this->loadServices([(string) $id], null, null)->first();
+
+        return $model instanceof Service ? $model : null;
     }
 
     /**

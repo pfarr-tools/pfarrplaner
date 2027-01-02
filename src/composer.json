@@ -5,9 +5,10 @@
     "license": "GPL-3.0-or-later",
     "version": "2023.25.0",
     "require": {
-        "barryvdh/laravel-ide-helper": "^3.0",
+        "php": "^8.4",
         "ext-dom": "*",
         "ext-zip": "*",
+        "barryvdh/laravel-ide-helper": "^3.0",
         "firebase/php-jwt": "^7.0",
         "google/apiclient": "^2.0",
         "inertiajs/inertia-laravel": "^3.0",
@@ -23,7 +24,6 @@
         "league/flysystem-sftp-v3": "~3.10",
         "nesbot/carbon": "^3.0",
         "peregrinus/bible-reference-parser": "^1.0.2",
-        "php": "^8.4",
         "phpoffice/phppresentation": "^1.2.0",
         "phpoffice/phpspreadsheet": "^2.0",
         "phpoffice/phpword": "^1.2.0",
@@ -42,6 +42,7 @@
         "staudenmeir/belongs-to-through": "^2.3",
         "symfony/html-sanitizer": "^8.2",
         "tightenco/ziggy": "^1.0",
+        "webonyx/graphql-php": "^15.54",
         "zircote/swagger-php": "^6.1"
     },
     "require-dev": {
