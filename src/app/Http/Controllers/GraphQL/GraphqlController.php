@@ -159,7 +159,7 @@ final class GraphqlController extends Controller
         }
         /** @var array<string, mixed>|null $typedVariables */
         $typedVariables = $variables === null ? null : $this->stringKeyedArray($variables);
-        $context = new GraphqlRequestContext($auth, new GraphqlExecutionGuard);
+        $context = new GraphqlRequestContext($auth, new GraphqlExecutionGuard, (string) ($request->ip() ?? ''));
         $result = $processor->process($query, $operationName, $typedVariables, $context);
 
         return new JsonResponse($result->body, $result->status, $result->headers + [

@@ -174,10 +174,12 @@ curl -sS https://pfarrplaner.example/oauth/token \
   widerrufen; das Widerrufen eines Grants widerruft dessen gesamte
   Token-Familie und die zugehörigen Downloadfreigaben. Das Löschen persönlicher
   Tokens erfolgt unter `/user/tokens` und widerruft ebenfalls zugehörige
-  Downloadfreigaben. Kontowiederherstellung, Zurücksetzen, Sperren, Löschen
-  und Zusammenführen widerrufen alle persönlichen und OAuth-Tokens, offenen
-  Codes, persönlichen Clients und Downloadfreigaben; Rechteänderungen
-  widerrufen mindestens die zugehörigen Downloadfreigaben.
+  Downloadfreigaben. Kontowiederherstellung, Zurücksetzen, Löschen und
+  Zusammenführen widerrufen alle persönlichen und OAuth-Tokens, offenen Codes,
+  persönliche OAuth-Clients und Downloadfreigaben. Eine Kontosperre widerruft
+  GraphQL-Lesetokens, OAuth-Tokens und -Codes, persönliche OAuth-Clients und
+  Downloadfreigaben; allgemeine Wildcard- und Legacy-Tokens für DAV bleiben
+  erhalten. Rechteänderungen widerrufen die zugehörigen Downloadfreigaben.
 - Ein ausdrückliches `decision=deny` auf der Zustimmungsseite sowie
   fehlgeschlagene Client-Authentifizierungen an Token-Endpunkten werden als
   Sicherheitsereignis mit pseudonymem Clientbezug protokolliert. Secrets,
@@ -415,6 +417,7 @@ Die Standardwerte stehen in `src/config/graphql.php` und sind über die
 - Payload 32 KiB für den rohen HTTP-Body und für die JSON-kodierten Variablen;
   Überschreitungen werden vor der JSON-Dekodierung beziehungsweise vor der
   Ausführung mit HTTP 413 beantwortet; Tokenanzahl 8000, maximal 10 Fehler
+  (`GRAPHQL_MAX_ERRORS`)
 - Ausführungszeit 10 Sekunden
 - Zeitraum 366 Tage, Seitengröße 50 (maximal 100); Gottesdienstlisten werden in
   der Datenbank mit Limit/Offset paginiert und laden nur benötigte Relationen
@@ -424,13 +427,16 @@ Die Standardwerte stehen in `src/config/graphql.php` und sind über die
   erfolgt unter einer verteilten Sperre atomar, sodass parallele Anfragen das
   Budget nicht überschreiten (`GRAPHQL_RATE_LIMIT_WINDOW_SECONDS`).
 - Zusätzlich sind fehlgeschlagene Authentifizierungen je IP auf 60 pro Minute
-  (`GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX`) und strukturell ungültige Anfragen
+  (`GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX`) sowie strukturell ungültige
+  Anfragen und GraphQL-Parse-, Validierungs-, Komplexitäts- und Payload-Fehler
   je IP und Zugang auf 60 pro Minute (`GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX`)
   begrenzt; darüber hinaus werden keine weiteren Auditwarnungen geschrieben
 - Introspection standardmäßig deaktiviert
 - Downloadlink-Laufzeit 300 Sekunden, HTTPS erforderlich; boolesche
   Download-Optionen akzeptieren auch Zeichenketten wie `1`, `0`, `true` oder
-  `false` und fallen bei ungültigen Werten auf den sicheren Standard zurück
+  `false`. Leere, nur aus Leerraum bestehende, nicht gesetzte oder ungültige
+  Werte fallen auf den sicheren Standard zurück (HTTPS-Pflicht `true`,
+  Bearer-only-Freigabe `false`)
 
 Requests erhalten keine Sitzung und keine Cookies. Unter Octane wird pro
 Anfrage ein frischer Autorisierungs- und Loader-Kontext aufgebaut; es gibt

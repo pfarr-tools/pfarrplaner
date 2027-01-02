@@ -267,7 +267,13 @@ final class GraphqlLimitsSecurityFeatureTest extends TestCase
         $user = $this->graphqlUser();
         $token = $this->graphqlPersonalToken($user, [GraphqlScope::CALENDARS_READ]);
         $this->flushHeaders();
-        $this->withToken($token)->get(route('graphql.v1'))->assertStatus(405);
+        $this->withToken($token)->get(route('graphql.v1'))
+            ->assertStatus(405)
+            ->assertJsonPath('errors.0.extensions.code', 'METHOD_NOT_ALLOWED');
+        $this->flushHeaders();
+        $this->withToken($token)->putJson(route('graphql.v1'), [])
+            ->assertStatus(405)
+            ->assertJsonPath('errors.0.extensions.code', 'METHOD_NOT_ALLOWED');
         $this->flushHeaders();
         $this->withToken($token)->postJson(route('graphql.v1'), [])->assertStatus(400)
             ->assertJsonPath('errors.0.extensions.code', 'INVALID_REQUEST');
@@ -315,5 +321,86 @@ final class GraphqlLimitsSecurityFeatureTest extends TestCase
             ->assertHeader('X-RateLimit-Remaining', '0');
         self::assertNotEmpty($limitedInvalid->headers->get('Retry-After'));
         self::assertCount(2, $invalidLogs);
+    }
+
+    public function test_parse_validation_complexity_and_payload_errors_are_limited_and_bounded(): void
+    {
+        config(['graphql.limits.rate_limit_invalid_request_max' => 2]);
+
+        $parseLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$parseLogs): void {
+            if ($event->message === 'api.graphql.query.rejected'
+                && ($event->context['reason'] ?? null) === 'parse_error') {
+                $parseLogs[] = $event;
+            }
+        });
+        $parseToken = $this->graphqlPersonalToken($this->graphqlUser(), [GraphqlScope::CALENDARS_READ]);
+        $this->graphqlRequest($parseToken, '{')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'GRAPHQL_PARSE_FAILED');
+        $this->graphqlRequest($parseToken, '{')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'GRAPHQL_PARSE_FAILED');
+        $limitedParse = $this->graphqlRequest($parseToken, '{')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED')
+            ->assertHeader('X-RateLimit-Limit', '2')
+            ->assertHeader('X-RateLimit-Remaining', '0');
+        self::assertNotEmpty($limitedParse->headers->get('Retry-After'));
+        self::assertCount(2, $parseLogs);
+
+        $validationLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$validationLogs): void {
+            if ($event->message === 'api.graphql.query.rejected'
+                && ($event->context['reason'] ?? null) === 'validation_failed') {
+                $validationLogs[] = $event;
+            }
+        });
+        $validationToken = $this->graphqlPersonalToken($this->graphqlUser(), [GraphqlScope::CALENDARS_READ]);
+        $this->graphqlRequest($validationToken, '{ unbekanntesFeld }')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'GRAPHQL_VALIDATION_FAILED');
+        $this->graphqlRequest($validationToken, '{ unbekanntesFeld }')->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'GRAPHQL_VALIDATION_FAILED');
+        $this->graphqlRequest($validationToken, '{ unbekanntesFeld }')
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED');
+        self::assertCount(2, $validationLogs);
+
+        $complexityLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$complexityLogs): void {
+            if ($event->message === 'api.graphql.query.rejected'
+                && ($event->context['reason'] ?? null) === 'query_complexity_exceeded') {
+                $complexityLogs[] = $event;
+            }
+        });
+        config(['graphql.limits.max_query_complexity' => 1]);
+        $complexityToken = $this->graphqlPersonalToken($this->graphqlUser(), [GraphqlScope::CALENDARS_READ]);
+        $complexQuery = '{ calendarEntries(from: "2026-06-01T00:00:00Z", to: "2026-06-30T23:59:59Z") { nodes { id title } } }';
+        $this->graphqlRequest($complexityToken, $complexQuery)->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'QUERY_COMPLEXITY_EXCEEDED');
+        $this->graphqlRequest($complexityToken, $complexQuery)->assertStatus(400)
+            ->assertJsonPath('errors.0.extensions.code', 'QUERY_COMPLEXITY_EXCEEDED');
+        $this->graphqlRequest($complexityToken, $complexQuery)
+            ->assertStatus(429)
+            ->assertJsonPath('errors.0.extensions.code', 'RATE_LIMITED');
+        self::assertCount(2, $complexityLogs);
+        config(['graphql.limits.max_query_complexity' => 2500]);
+
+        $payloadLogs = [];
+        Event::listen(MessageLogged::class, static function (MessageLogged $event) use (&$payloadLogs): void {
+            if ($event->message === 'api.graphql.query.rejected'
+                && ($event->context['reason'] ?? null) === 'payload_too_large') {
+                $payloadLogs[] = $event;
+            }
+        });
+        $payloadToken = $this->graphqlPersonalToken($this->graphqlUser(), [GraphqlScope::CALENDARS_READ]);
+        $auth = app(GraphqlTokenAuthenticator::class)->authenticate($payloadToken);
+        self::assertNotNull($auth);
+        config(['graphql.limits.max_payload_bytes' => 10]);
+        $processor = app(GraphqlQueryProcessor::class);
+        $context = new GraphqlRequestContext($auth, new GraphqlExecutionGuard, '192.0.2.10');
+        self::assertSame(413, $processor->process('{ apiVersion }', null, null, $context)->status);
+        self::assertSame(413, $processor->process('{ apiVersion }', null, null, $context)->status);
+        self::assertSame(429, $processor->process('{ apiVersion }', null, null, $context)->status);
+        self::assertCount(2, $payloadLogs);
+        config(['graphql.limits.max_payload_bytes' => 32768]);
     }
 }

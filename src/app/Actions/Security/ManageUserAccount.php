@@ -33,7 +33,7 @@ class ManageUserAccount
             $lockedTarget = $this->findLockedTarget($target->getKey());
             $lockedTarget->forceFill(['is_locked' => $locked])->save();
             if ($locked) {
-                $lockedTarget->revokeAccountCredentials(true, true);
+                $lockedTarget->revokeCredentialsForLock();
             }
         });
     }

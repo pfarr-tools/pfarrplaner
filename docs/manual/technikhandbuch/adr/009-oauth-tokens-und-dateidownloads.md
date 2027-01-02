@@ -72,9 +72,12 @@ Wildcards sind nicht vorgesehen.
   Refresh-Tokens oder der Widerruf eines Access-Tokens, Refresh-Tokens oder
   Grants widerruft die gesamte Familie aller Access- und Refresh-Tokens; der
   optionale `token_type_hint` erweitert oder verengt den Widerruf nicht.
-  Kontowiederherstellung, Zurücksetzen, Sperren, Löschen und Zusammenführen
-  widerrufen persönliche und OAuth-Tokens, offene Codes, persönliche Clients
-  und Downloadfreigaben; Rechteänderungen widerrufen die Downloadfreigaben.
+  Kontowiederherstellung, Zurücksetzen, Löschen und Zusammenführen widerrufen
+  persönliche und OAuth-Tokens, offene Codes, persönliche Clients und
+  Downloadfreigaben. Eine Kontosperre widerruft GraphQL-Lesetokens,
+  OAuth-Tokens und -Codes, persönliche Clients und Downloadfreigaben, erhält
+  aber DAV-fähige Wildcard- und Legacy-Tokens. Rechteänderungen widerrufen die
+  Downloadfreigaben.
 - Introspection meldet ein Token nur als aktiv, wenn Client, Konto,
   Organisation, Scopes und Ablauf es für die GraphQL-API tatsächlich nutzbar
   machen.

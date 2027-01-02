@@ -59,9 +59,7 @@ final class GraphqlQueryProcessor
         $maxPayloadValue = config('graphql.limits.max_payload_bytes', 32768);
         $maxPayload = is_numeric($maxPayloadValue) ? max(1, (int) $maxPayloadValue) : 32768;
         if (strlen($query) > $maxPayload) {
-            $this->audit->query($context->auth, 'blocked', 'payload_too_large', 413);
-
-            return new GraphqlProcessorResult(413, [
+            return $this->rejectInvalidRequest($context, 'payload_too_large', 413, [
                 'errors' => [[
                     'message' => 'Die Anfrage ist zu groß.',
                     'extensions' => ['code' => GraphqlError::CODE_PAYLOAD_TOO_LARGE],
@@ -76,9 +74,7 @@ final class GraphqlQueryProcessor
                 'recursionLimit' => 200,
             ]);
         } catch (SyntaxError $error) {
-            $this->audit->query($context->auth, 'blocked', 'parse_error', 400);
-
-            return new GraphqlProcessorResult(400, [
+            return $this->rejectInvalidRequest($context, 'parse_error', 400, [
                 'errors' => [GraphqlErrorFormatter::format($error)],
             ]);
         }
@@ -94,9 +90,7 @@ final class GraphqlQueryProcessor
             ],
         );
         if ($validationErrors !== []) {
-            $this->audit->query($context->auth, 'blocked', 'validation_failed', 400);
-
-            return new GraphqlProcessorResult(400, [
+            return $this->rejectInvalidRequest($context, 'validation_failed', 400, [
                 'errors' => array_map(static fn (Error $error): array => GraphqlErrorFormatter::format($error), $validationErrors),
             ]);
         }
@@ -110,19 +104,15 @@ final class GraphqlQueryProcessor
                 ['maxQueryComplexity' => $maxComplexity],
             );
         } catch (Throwable) {
-            $this->audit->query($context->auth, 'error', 'complexity_failed', 400);
-
-            return new GraphqlProcessorResult(400, [
+            return $this->rejectInvalidRequest($context, 'complexity_failed', 400, [
                 'errors' => [[
                     'message' => 'Die Komplexität der Anfrage konnte nicht bestimmt werden.',
                     'extensions' => ['code' => 'GRAPHQL_VALIDATION_FAILED'],
                 ]],
-            ]);
+            ], 'error');
         }
         if ($complexityErrors !== []) {
-            $this->audit->query($context->auth, 'blocked', 'query_complexity_exceeded', 400);
-
-            return new GraphqlProcessorResult(400, [
+            return $this->rejectInvalidRequest($context, 'query_complexity_exceeded', 400, [
                 'errors' => array_map(static fn (Error $error): array => GraphqlErrorFormatter::format($error), $complexityErrors),
             ]);
         }
@@ -186,6 +176,31 @@ final class GraphqlQueryProcessor
         $this->audit->query($context->auth, 'success', null, 200);
 
         return new GraphqlProcessorResult(200, $body, $rateHeaders, $complexity);
+    }
+
+    /**
+     * Begrenzt ungültige GraphQL-Abfragen und schreibt nach Überschreitung keine weiteren Auditwarnungen.
+     *
+     * @param  array<string, mixed>  $body  GraphQL-Fehlerantwort.
+     * @return GraphqlProcessorResult Fehler- oder Ratenlimit-Antwort.
+     */
+    private function rejectInvalidRequest(
+        GraphqlRequestContext $context,
+        string $reason,
+        int $status,
+        array $body,
+        string $auditOutcome = 'blocked',
+    ): GraphqlProcessorResult {
+        $subject = $context->clientIp.'|'.$context->auth->bindingHash();
+        $rate = $this->rateLimiter->consumeInvalidAttempt('invalid_request', $subject);
+        if ($rate['limited']) {
+            return new GraphqlProcessorResult(429, [
+                'errors' => [GraphqlErrorFormatter::format(GraphqlError::rateLimited($rate['retryAfter']))],
+            ], $this->rateHeaders($rate) + ['Retry-After' => (string) $rate['retryAfter']]);
+        }
+        $this->audit->query($context->auth, $auditOutcome, $reason, $status);
+
+        return new GraphqlProcessorResult($status, $body);
     }
 
     /**

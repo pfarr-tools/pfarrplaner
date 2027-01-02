@@ -128,8 +128,10 @@ persönliche Sanctum-Tokens. Wildcard-Tokens, Kalenderfeed-Tokens und der
 Legacy-`api_token` werden für GraphQL abgelehnt. Persönliche
 GraphQL-Lesetokens werden demgegenüber auf bestehenden API-, Extranet-,
 CalDAV- und ICS-Pfaden abgelehnt; bestehende Wildcard- und Legacy-Tokens
-bleiben dort kompatibel. Die Tokenverwaltung verlangt mindestens einen
-Lesescope und erzeugt kein Wildcard-Token.
+bleiben dort kompatibel. Für GraphQL-Lesetokens verlangt die Tokenverwaltung
+mindestens einen Lesescope und erzeugt kein Wildcard-Token; ein allgemeines
+Wildcard-Token entsteht ausschließlich über den ausdrücklichen Verwendungstyp
+**Allgemeines API-Token (Wildcard)**.
 Token-, Revoke- und Introspection-Endpunkte lesen Credentials und
 Tokenparameter ausschließlich aus Authorization-Header beziehungsweise
 Request-Body; Query-Parameter werden ignoriert und Mehrfachauthentifizierung
@@ -137,9 +139,15 @@ sowie abweichende Client-Authentifizierungsmethoden werden abgelehnt.
 Code- und Refresh-Einlösung sind transaktional und mittels Zeilensperre
 atomar abgesichert; Refresh-Reuse sowie Grant- oder Token-Widerruf widerrufen
 die gesamte Access-/Refresh-Familie. Introspection meldet nur tatsächlich
-aktivierbare Tokens als aktiv. Kontowiederherstellung, Zurücksetzen, Sperren,
-Löschen und Zusammenführen sowie Rechteänderungen widerrufen die zugehörigen
-Tokens, persönlichen Clients und Downloadfreigaben.
+aktivierbare Tokens als aktiv. Kontowiederherstellung, Zurücksetzen, Löschen
+und Zusammenführen widerrufen alle persönlichen und OAuth-Tokens, offenen
+Autorisierungscodes, persönliche OAuth-Clients und Downloadfreigaben. Eine
+Kontosperre widerruft GraphQL-Lesetokens, OAuth-Tokens und -Codes,
+persönliche OAuth-Clients sowie Downloadfreigaben; allgemeine Wildcard-Tokens
+und der Legacy-`api_token` bleiben als DAV-Zugang erhalten. Rechteänderungen
+widerrufen ausschließlich die zugehörigen Downloadfreigaben; Tokens und
+Clients bleiben bestehen, ihre Berechtigungen werden aber bei jedem Zugriff
+neu geprüft.
 Die Tokenendpunkte liegen stateless unter `/oauth/token`, `/oauth/revoke` und
 `/oauth/introspect`; die Zustimmungsseite unter `/oauth/authorize` nutzt die
 angemeldete Web-Sitzung. Details, Beispiele und Fehlercodes stehen im Kapitel
@@ -202,11 +210,13 @@ Verification gebunden; der TOTP-Faktor wird erst nach erfolgreicher Codeprüfung
 aktiviert.
 
 Das separate Sperrkennzeichen `users.is_locked` wird von Web-Anmeldungen und
-dem authentifizierten Web-Middleware-Gate ausgewertet. DAV verwendet weiterhin
-separat gespeicherte API-Zugangsdaten und bleibt bei einer Web-Kontosperre
-unverändert. Beim Zurücksetzen eines Kontos auf eine Person ohne Konto werden
-dagegen `api_token`, persönliche API-Tokens, Passkeys, TOTP-Faktoren und offene
-Web-Anmeldungen widerrufen.
+dem authentifizierten Web-Middleware-Gate ausgewertet. Die Kontosperre
+widerruft GraphQL-Lesetokens, OAuth-Tokens und -Codes, persönliche OAuth-Clients
+sowie Downloadfreigaben. DAV verwendet weiterhin separat gespeicherte
+API-Zugangsdaten und bleibt bei einer Web-Kontosperre über allgemeine
+Wildcard- und Legacy-Tokens unverändert. Beim Zurücksetzen eines Kontos auf
+eine Person ohne Konto werden dagegen `api_token`, persönliche API-Tokens,
+Passkeys, TOTP-Faktoren und offene Web-Anmeldungen widerrufen.
 
 Der Super-Admin-Endpunkt `POST /admin/benutzer/{user}/login-link` erzeugt für
 ein aktives, nicht gesperrtes Nicht-Super-Admin-Konto einen 256-Bit-Nonce und

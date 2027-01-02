@@ -55,13 +55,28 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
         ]);
     }
 
-    /** Sperren widerruft alle Zugangsdaten und Downloadfreigaben des Zielkontos dauerhaft. */
-    public function test_locking_account_revokes_oauth_credentials_clients_and_download_grants(): void
+    /** Sperren widerruft GraphQL-, OAuth- und Download-Zugangsdaten und erhält DAV-Wildcard-/Legacy-Tokens. */
+    public function test_locking_account_revokes_graphql_oauth_and_download_but_preserves_dav_tokens(): void
     {
         $admin = User::factory()->create();
         $admin->assignRole(RoleService::ROLE_SUPER_ADMIN);
-        $target = User::factory()->create(['is_official_user' => true, 'is_locked' => false]);
+        $target = User::factory()->create([
+            'is_official_user' => true,
+            'is_locked' => false,
+            'email' => 'locked-dav@example.test',
+        ]);
+        DB::table('calendar_connections')->insert([
+            'user_id' => $target->getKey(),
+            'title' => 'Kalender',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $fixture = $this->oauthFixtureForUser($target, 'lock');
+        $wildcard = $target->createToken('DAV-Wildcard', ['*']);
+        $wildcardId = $wildcard->accessToken->getKey();
+        $wildcardToken = $wildcard->plainTextToken;
+        $legacyToken = 'legacy-dav-token-while-locked';
+        $target->forceFill(['api_token' => hash('sha256', $legacyToken)])->save();
         $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertOk();
 
         $this->actingAs($admin)
@@ -77,7 +92,20 @@ final class SuperAdminAccountControlsFeatureTest extends TestCase
             self::assertNotNull($model->refresh()->revoked_at, $key.' wurde nicht widerrufen.');
         }
         self::assertDatabaseMissing('personal_access_tokens', ['id' => $fixture['personal_id']]);
+        self::assertDatabaseHas('personal_access_tokens', ['id' => $wildcardId]);
+        self::assertSame(hash('sha256', $legacyToken), $target->fresh()?->api_token);
         $this->graphqlRequest($fixture['raw_access'], '{ apiVersion }')->assertStatus(401);
+
+        $this->flushHeaders();
+        $this->withServerVariables([
+            'PHP_AUTH_USER' => 'locked-dav@example.test',
+            'PHP_AUTH_PW' => $wildcardToken,
+        ])->call('OPTIONS', '/dav/')->assertOk();
+        $this->flushHeaders();
+        $this->withServerVariables([
+            'PHP_AUTH_USER' => 'locked-dav@example.test',
+            'PHP_AUTH_PW' => $legacyToken,
+        ])->call('OPTIONS', '/dav/')->assertOk();
 
         $this->actingAs($admin)
             ->post('/admin/benutzer/'.$target->id.'/konto/entsperren')

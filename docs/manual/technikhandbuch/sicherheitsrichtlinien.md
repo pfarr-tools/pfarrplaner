@@ -316,7 +316,8 @@ und TOTP-Anmeldung sowie beim Benutzerwechsel rotiert
 (`src/tests/Feature/PasskeyLoginFeatureTest.php`, `EmailLoginLinkFeatureTest.php`);
 beim Logout wird die Sitzung invalidiert
 (`src/app/Http/Controllers/UserController.php`, `Authenticate`); die adminische
-Zwei-Faktor-Wiederherstellung widerruft Faktoren, Tokens, Links und alle
+Zwei-Faktor-Wiederherstellung widerruft Faktoren, persönliche und OAuth-Tokens,
+offene Codes, persönliche Clients, Links, Downloadfreigaben und alle
 Datenbanksitzungen und erzwingt danach `RequireTwoFactorRecovery`
 (`src/app/Actions/Security/RecoverUserTwoFactor.php`, `src/bootstrap/app.php`).
 `PreventImpersonatedSecurityChanges` verweigert Faktoränderungen in

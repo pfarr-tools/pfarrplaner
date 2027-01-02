@@ -26,11 +26,12 @@ final class GraphqlRequestContext
     private array $requestCache = [];
 
     /**
-     * Erzeugt den Kontext mit Authentifizierung und Zeitwächter.
+     * Erzeugt den Kontext mit Authentifizierung, Zeitwächter und optionaler Client-IP.
      */
     public function __construct(
         public readonly GraphqlAuthContext $auth,
         public readonly GraphqlExecutionGuard $guard,
+        public readonly string $clientIp = '',
     ) {}
 
     /**

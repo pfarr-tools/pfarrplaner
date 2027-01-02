@@ -935,6 +935,14 @@ class User extends Authenticatable implements PasskeyUser, TwoFactorAuthenticata
     }
 
     /**
+     * Widerruft bei einer Kontosperre GraphQL-, OAuth- und Download-Zugangsdaten und erhält DAV-Tokens.
+     */
+    public function revokeCredentialsForLock(): void
+    {
+        app(UserCredentialRevocationService::class)->revokeForLock($this);
+    }
+
+    /**
      * Check if another user has admin rights for this user
      * This is the case, if the other user administers one of this users homeCities
      *

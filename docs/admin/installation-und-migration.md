@@ -1705,7 +1705,7 @@ Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
 
 - `GRAPHQL_MAX_QUERY_DEPTH`, `GRAPHQL_MAX_QUERY_COMPLEXITY`,
   `GRAPHQL_MAX_ALIASES`, `GRAPHQL_MAX_OPERATIONS`,
-  `GRAPHQL_MAX_PAYLOAD_BYTES`, `GRAPHQL_MAX_TOKENS`,
+  `GRAPHQL_MAX_PAYLOAD_BYTES`, `GRAPHQL_MAX_TOKENS`, `GRAPHQL_MAX_ERRORS`,
   `GRAPHQL_MAX_EXECUTION_SECONDS`, `GRAPHQL_RATE_LIMIT_MAX_COST`,
   `GRAPHQL_RATE_LIMIT_WINDOW_SECONDS`,
   `GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX`,
@@ -1720,7 +1720,8 @@ Alle Grenzwerte sind optional über Umgebungsvariablen in `.env` konfigurierbar
 
 `GRAPHQL_MAX_PAYLOAD_BYTES` begrenzt sowohl den rohen HTTP-Body vor der
 JSON-Dekodierung als auch die JSON-kodierten Variablen; Überschreitungen
-werden mit HTTP 413 abgelehnt. Die beiden Fehlerschwellen
+werden mit HTTP 413 abgelehnt. `GRAPHQL_MAX_ERRORS` begrenzt die Zahl der
+Validierungs- und Koerzierungsfehler einer GraphQL-Anfrage. Die beiden Fehlerschwellen
 `GRAPHQL_RATE_LIMIT_UNAUTHENTICATED_MAX` und
 `GRAPHQL_RATE_LIMIT_INVALID_REQUEST_MAX` begrenzen fehlgeschlagene
 Authentifizierungen und strukturell ungültige Anfragen je Zeitfenster, damit
@@ -1734,7 +1735,10 @@ fallen auf den sicheren Standard zurück. Downloadfreigaben werden beim
 Widerruf der zugehörigen Tokens, Token-Familien oder Clients sowie bei
 Kontowiederherstellung, Zurücksetzen, Sperren, Löschen, Zusammenführen und
 Rechteänderungen automatisch widerrufen; eine fehlgeschlagene erneute
-Berechtigungsprüfung widerruft die konkrete Freigabe dauerhaft. Erfolgs-Audits
+Berechtigungsprüfung widerruft die konkrete Freigabe dauerhaft. Eine
+Kontosperre widerruft GraphQL-Lesetokens, OAuth-Tokens und -Codes,
+persönliche OAuth-Clients sowie Downloadfreigaben; DAV-fähige Wildcard- und
+Legacy-Tokens bleiben erhalten. Erfolgs-Audits
 entstehen erst nach Integritätsprüfung und Streamvorbereitung. Eine Aktivierung
 von Introspection oder reinen Bearer-Downloadlinks ist eine bewusste
 Sicherheitsentscheidung und sollte nur temporär erfolgen. Die fachliche

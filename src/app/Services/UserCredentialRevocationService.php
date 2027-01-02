@@ -13,6 +13,7 @@
 
 namespace App\Services;
 
+use App\GraphQL\Auth\GraphqlScope;
 use App\Models\OAuthAccessToken;
 use App\Models\OAuthAuthorizationCode;
 use App\Models\OAuthClient;
@@ -20,9 +21,10 @@ use App\Models\OAuthRefreshToken;
 use App\Models\People\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Widerruft alle Zugangsdaten eines Benutzers über persönliche, OAuth- und Downloadpfade hinweg.
+ * Widerruft Zugangsdaten eines Benutzers über persönliche, OAuth- und Downloadpfade hinweg.
  */
 final class UserCredentialRevocationService
 {
@@ -32,7 +34,7 @@ final class UserCredentialRevocationService
     public function __construct(private readonly DocumentDownloadService $downloads) {}
 
     /**
-     * Widerruft persönliche Tokens, OAuth-Tokens/Codes, Download-Grants und deaktiviert persönliche Clients.
+     * Widerruft alle persönlichen Tokens, OAuth-Tokens/Codes, Download-Grants und deaktiviert persönliche Clients.
      */
     public function revokeAllForUser(
         User $user,
@@ -55,6 +57,80 @@ final class UserCredentialRevocationService
             $this->downloads->revokeForPersonalToken($tokenId);
         }
 
+        $this->revokeOAuthForUser($userId, $deactivatePersonalClients);
+
+        if ($clearLegacyToken) {
+            $user->forceFill([
+                'api_token' => null,
+                'remember_token' => Str::random(60),
+            ])->save();
+        }
+    }
+
+    /**
+     * Widerruft bei einer Kontosperre nur GraphQL-, OAuth- und Download-Zugangsdaten.
+     *
+     * Allgemeine Wildcard-Tokens und der Legacy-`api_token` bleiben als
+     * dokumentierter DAV-Zugang erhalten.
+     */
+    public function revokeForLock(User $user): void
+    {
+        $userId = $user->getKey();
+        if (! is_int($userId) && ! is_string($userId)) {
+            return;
+        }
+
+        $graphqlTokenIds = [];
+        foreach ($user->tokens()->get() as $token) {
+            if (! $token instanceof PersonalAccessToken
+                || ! $this->isGraphqlOnlyAbilities($token->abilities)) {
+                continue;
+            }
+            $tokenId = $token->getKey();
+            if (is_int($tokenId) || is_string($tokenId)) {
+                $graphqlTokenIds[] = $tokenId;
+            }
+            $token->delete();
+        }
+        foreach ($graphqlTokenIds as $tokenId) {
+            $this->downloads->revokeForPersonalToken($tokenId);
+        }
+
+        $this->revokeOAuthForUser($userId, true);
+        $user->forceFill(['remember_token' => Str::random(60)])->save();
+    }
+
+    /**
+     * Widerruft alle Download-Grants eines Benutzers nach einer Rechteänderung.
+     */
+    public function revokeDownloadGrantsForUser(User $user): void
+    {
+        $userId = $user->getKey();
+        if (! is_int($userId) && ! is_string($userId)) {
+            return;
+        }
+        $this->downloads->revokeForUser($userId);
+        foreach ($user->tokens()->pluck('id') as $tokenId) {
+            if (is_int($tokenId) || is_string($tokenId)) {
+                $this->downloads->revokeForPersonalToken($tokenId);
+            }
+        }
+        $accessIds = [];
+        foreach (OAuthAccessToken::query()->where('user_id', $userId)->pluck('id') as $accessId) {
+            if (is_int($accessId) || is_string($accessId)) {
+                $accessIds[] = $accessId;
+            }
+        }
+        if ($accessIds !== []) {
+            $this->downloads->revokeForOAuthAccessTokenIds($accessIds);
+        }
+    }
+
+    /**
+     * Widerruft OAuth-Tokens, Autorisierungscodes, persönliche Clients und Downloadfreigaben eines Benutzers.
+     */
+    private function revokeOAuthForUser(int|string $userId, bool $deactivatePersonalClients): void
+    {
         $personalClientIds = [];
         if ($deactivatePersonalClients) {
             $clients = OAuthClient::query()
@@ -124,38 +200,27 @@ final class UserCredentialRevocationService
             })
             ->whereNull('revoked_at')
             ->update(['revoked_at' => $now]);
-
-        if ($clearLegacyToken) {
-            $user->forceFill([
-                'api_token' => null,
-                'remember_token' => Str::random(60),
-            ])->save();
-        }
     }
 
     /**
-     * Widerruft alle Download-Grants eines Benutzers nach einer Rechteänderung.
+     * Prüft, ob ein persönliches Token ausschließlich bekannte GraphQL-Lesescopes trägt.
      */
-    public function revokeDownloadGrantsForUser(User $user): void
+    private function isGraphqlOnlyAbilities(mixed $abilities): bool
     {
-        $userId = $user->getKey();
-        if (! is_int($userId) && ! is_string($userId)) {
-            return;
+        if (! is_array($abilities) || $abilities === []) {
+            return false;
         }
-        $this->downloads->revokeForUser($userId);
-        foreach ($user->tokens()->pluck('id') as $tokenId) {
-            if (is_int($tokenId) || is_string($tokenId)) {
-                $this->downloads->revokeForPersonalToken($tokenId);
+        $values = [];
+        foreach ($abilities as $ability) {
+            if (! is_string($ability)) {
+                return false;
             }
+            $values[] = $ability;
         }
-        $accessIds = [];
-        foreach (OAuthAccessToken::query()->where('user_id', $userId)->pluck('id') as $accessId) {
-            if (is_int($accessId) || is_string($accessId)) {
-                $accessIds[] = $accessId;
-            }
+        if (in_array('*', $values, true) || in_array('calendar:feed', $values, true)) {
+            return false;
         }
-        if ($accessIds !== []) {
-            $this->downloads->revokeForOAuthAccessTokenIds($accessIds);
-        }
+
+        return GraphqlScope::allAreKnown($values);
     }
 }

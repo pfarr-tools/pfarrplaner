@@ -250,7 +250,10 @@ final class DocumentDownloadService
     }
 
     /**
-     * Liest einen booleschen Konfigurationswert robust auch aus Zeichenketten wie `1`.
+     * Liest einen booleschen Konfigurationswert nur aus expliziten Wahr-/Falschwerten.
+     *
+     * Leere, nur aus Leerraum bestehende oder nicht gesetzte Werte fallen auf den
+     * sicheren Standard zurück.
      */
     private function booleanConfig(string $key, bool $default): bool
     {
@@ -258,10 +261,15 @@ final class DocumentDownloadService
         if (is_bool($value)) {
             return $value;
         }
+        if (! is_string($value)) {
+            return $default;
+        }
 
-        $parsed = filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
-
-        return is_bool($parsed) ? $parsed : $default;
+        return match (strtolower(trim($value))) {
+            '1', 'true', 'on', 'yes' => true,
+            '0', 'false', 'off', 'no' => false,
+            default => $default,
+        };
     }
 
     /**

@@ -423,6 +423,14 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
         self::assertFalse($downloadService->requireHttps());
         config(['graphql.downloads.require_https' => 'ungueltig']);
         self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => '']);
+        self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => ' ']);
+        self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => "\t\n "]);
+        self::assertTrue($downloadService->requireHttps());
+        config(['graphql.downloads.require_https' => null]);
+        self::assertTrue($downloadService->requireHttps());
         config(['graphql.downloads.require_https' => true]);
 
         $city = City::factory()->createOne();
@@ -431,6 +439,12 @@ final class GraphqlDocumentDownloadFeatureTest extends TestCase
         config(['graphql.downloads.bearer_only_allowed' => '1']);
         self::assertTrue(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
         config(['graphql.downloads.bearer_only_allowed' => '0']);
+        self::assertFalse(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
+        config(['graphql.downloads.bearer_only_allowed' => '']);
+        self::assertFalse(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
+        config(['graphql.downloads.bearer_only_allowed' => ' ']);
+        self::assertFalse(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
+        config(['graphql.downloads.bearer_only_allowed' => null]);
         self::assertFalse(app(DocumentDownloadService::class)->allowsBearerOnly($artifact));
         config(['graphql.downloads.bearer_only_allowed' => false]);
     }

@@ -41,7 +41,23 @@ return [
 
     'downloads' => [
         'ttl_seconds' => (int) env('GRAPHQL_DOWNLOAD_TTL_SECONDS', 300),
-        'require_https' => env('GRAPHQL_DOWNLOAD_REQUIRE_HTTPS', true),
-        'bearer_only_allowed' => env('GRAPHQL_DOWNLOAD_BEARER_ONLY_ALLOWED', false),
+        'require_https' => (static function (): bool {
+            $value = env('GRAPHQL_DOWNLOAD_REQUIRE_HTTPS', true);
+            if (is_bool($value)) {
+                return $value;
+            }
+
+            return is_string($value) && in_array(strtolower(trim($value)), ['0', 'false', 'off', 'no'], true)
+                ? false
+                : true;
+        })(),
+        'bearer_only_allowed' => (static function (): bool {
+            $value = env('GRAPHQL_DOWNLOAD_BEARER_ONLY_ALLOWED', false);
+            if (is_bool($value)) {
+                return $value;
+            }
+
+            return is_string($value) && in_array(strtolower(trim($value)), ['1', 'true', 'on', 'yes'], true);
+        })(),
     ],
 ];

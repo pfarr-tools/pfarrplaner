@@ -65,7 +65,7 @@ Ein Super-Administrator kann anschließend den Faktor einer anderen Person wider
 
 Ein Super-Administrator kann den eigenen Faktor nicht wiederherstellen. Auch das Zielkonto darf kein Super-Admin-Konto sein. Fehlversuche werden begrenzt; nach fünf ungültigen Prüfungen innerhalb einer Minute wird die Aktion vorübergehend gesperrt. Die Recovery verlangt eine funktionierende TOTP-App des handelnden Super-Admins.
 
-Bei Erfolg werden aktive oder unbestätigte Faktoren, ausstehende Anmeldelinks, persönliche API-Tokens und alle Datenbank-Sitzungen des Zielkontos widerrufen. Beim nächsten Anmelden muss die betroffene Person eine Authenticator-App neu einrichten und den ersten Code bestätigen. Bis dahin bleibt der normale Anwendungszugriff gesperrt. Der Vorgang wird mit handelndem Konto, Zielkonto, Referenz, Zeitpunkt und IP-Adresse protokolliert; Codes und Geheimnisse werden nicht protokolliert.
+Bei Erfolg werden aktive oder unbestätigte Faktoren, ausstehende Anmeldelinks, persönliche API- und GraphQL-Tokens, OAuth-Access- und Refresh-Tokens, offene Autorisierungscodes, persönliche OAuth-Clients, Downloadfreigaben und alle Datenbank-Sitzungen des Zielkontos widerrufen. Beim nächsten Anmelden muss die betroffene Person eine Authenticator-App neu einrichten und den ersten Code bestätigen. Bis dahin bleibt der normale Anwendungszugriff gesperrt. Der Vorgang wird mit handelndem Konto, Zielkonto, Referenz, Zeitpunkt und IP-Adresse protokolliert; Codes und Geheimnisse werden nicht protokolliert.
 
 Für die Recovery muss `SESSION_DRIVER=database` gesetzt sein. Eine konfigurierte `SESSION_CONNECTION` muss dieselbe Datenbankverbindung wie die Anwendung verwenden. Vor Updates sind Datenbank und MinIO zu sichern und die Sicherung zu verifizieren. Die Faktor-Recovery-Migration ist vorwärtsgerichtet; einen Rollback führen Sie mit dem vorherigen Release-Image aus der Registry und einer verifizierten Datenbanksicherung aus, nicht durch manuelles Entfernen von Spalten.
 
@@ -74,10 +74,12 @@ Für die Recovery muss `SESSION_DRIVER=database` gesetzt sein. Eine konfiguriert
 Super-Administratoren können im Reiter **Benutzerkonto** eines anderen Kontos
 alle registrierten Passkeys widerrufen, das Web-Konto sperren oder das Konto
 entfernen. Eine Kontosperre verhindert neue Web-Anmeldungen und beendet den
-Zugriff über bestehende Web-Sitzungen. Sie ändert den separaten DAV-Zugang
-nicht. Für eine vollständige Entziehung des DAV-Zugangs muss das Konto entfernt
-werden; einzelne persönliche Tokens lassen sich jederzeit im Profil des Kontos
-unter **Sicherheit → Tokens verwalten** widerrufen.
+Zugriff über bestehende Web-Sitzungen. Sie widerruft GraphQL-Lesetokens,
+OAuth-Tokens und -Codes, persönliche OAuth-Clients sowie Downloadfreigaben,
+lässt den separaten DAV-Zugang über allgemeine Wildcard- und Legacy-Tokens
+aber unverändert. Für eine vollständige Entziehung des DAV-Zugangs muss das
+Konto entfernt oder das jeweilige Token im Profil des Kontos unter
+**Sicherheit → Tokens verwalten** widerrufen werden.
 
 Im Abschnitt **Kontosicherheit** werden registrierte Passkeys mit ihrem Namen
 angezeigt. Super-Administratoren können einzelne Passkeys dort umbenennen oder
