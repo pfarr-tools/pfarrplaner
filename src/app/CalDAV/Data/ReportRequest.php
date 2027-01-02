@@ -14,6 +14,7 @@
 namespace App\CalDAV\Data;
 
 use App\CalDAV\Enums\DavReportType;
+use App\CalDAV\Enums\PropfindMode;
 
 /**
  * Geparste REPORT-Anfrage.
@@ -23,6 +24,8 @@ final readonly class ReportRequest
     /**
      * @param  list<DavPropertyName>  $properties  Angeforderte Eigenschaften.
      * @param  list<string>  $hrefs  Angeforderte Ressourcen-URIs bei Multiget.
+     * @param  PropfindMode  $mode  Auswahlmodus der angeforderten Eigenschaften.
+     * @param  int|null  $limit  Optionale Ergebnisbegrenzung des Reports.
      */
     public function __construct(
         public DavReportType $type,
@@ -30,5 +33,7 @@ final readonly class ReportRequest
         public array $hrefs = [],
         public ?string $syncToken = null,
         public ?DavCalendarFilter $filter = null,
+        public PropfindMode $mode = PropfindMode::PROPS,
+        public ?int $limit = null,
     ) {}
 }

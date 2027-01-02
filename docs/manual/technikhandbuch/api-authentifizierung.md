@@ -53,9 +53,15 @@ CalDAV unter `/dav/` verwendet eine eigene HTTP-Basic-Anmeldung: Als
 Benutzername dient die E-Mail-Adresse eines offiziellen Kontos mit mindestens
 einer Kalenderverbindung, als Passwort ein persönliches Sanctum-Token oder ein
 im Übergangsfenster noch gültiger Legacy-API-Token. Kontopasswörter werden an
-der HTTP-Grenze mit HTTP 401 und einer `Basic`-Challenge abgelehnt. Die
-Prüfung erfolgt in `AuthenticateDavApiToken`. Fehlgeschlagene Versuche werden
-pro E-Mail/IP ratenbegrenzt, ohne Zugangsdaten oder Tokens zu protokollieren.
+der HTTP-Grenze mit HTTP 401 und einer `Basic`-Challenge abgelehnt. Reine
+Kalenderfeed-Tokens mit der Fähigkeit `calendar:feed` sind ausschließlich für
+die ICS-Feeds unter `/ical/...` bestimmt und werden an `/dav/` ebenfalls mit
+HTTP 401 abgelehnt. Die Prüfung erfolgt in `AuthenticateDavApiToken`.
+Fehlgeschlagene Versuche werden pro E-Mail/IP ratenbegrenzt, ohne
+Zugangsdaten oder Tokens zu protokollieren. Entfernte oder nicht offizielle
+Konten erhalten ebenso wenig DAV-Zugriff; die separate Kontosperre im
+Administrationsbereich bleibt gemäß dem Administratorenhandbuch vom
+persönlichen DAV-Token unberührt.
 
 Die DAV-Routen sind von Web-Sitzung, Cookies, CSRF und Inertia-Middleware
 befreit. Sie setzen keine Session- oder XSRF-Cookies, und der authentifizierte

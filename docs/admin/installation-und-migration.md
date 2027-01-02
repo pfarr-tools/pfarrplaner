@@ -1184,6 +1184,18 @@ gültig; DAV-Clients sollten rechtzeitig auf ein persönliches Token aus dem
 Tokenbereich des Profils (**Sicherheit → Tokens verwalten**) umgestellt werden.
 iCalendar-Feeds enthalten ihren eigenen persönlichen Token direkt im Link.
 
+Kalenderfeed-Tokens mit der Fähigkeit `calendar:feed` sind ausschließlich für
+die ICS-Links unter `/ical/...` bestimmt; an `/dav/` werden sie wie ein
+ungültiges Zugangsdatum mit HTTP 401 abgelehnt. Die DAV-Antworten kündigen mit
+`DAV: 1, calendar-access, sync-collection` ausschließlich die implementierte
+Read-only-Teilmenge an. Kalender-Collections liefern ein stabiles,
+URI-förmiges `DAV:sync-token`; Clients können dieses aus einem `PROPFIND`
+übernehmen und anschließend direkt in `sync-collection` verwenden. Alte
+Sabre-Sync-Tokens bleiben ungültig und lösen mit HTTP 403 `valid-sync-token`
+eine einmalige Vollsynchronisation aus. Die XML-Schutzgrenzen stehen in
+`config/caldav.php` (`max_xml_bytes`, `max_xml_nodes`, `max_xml_depth`,
+`max_multiget`, `auth_rate_limit`).
+
 Für den vorgeschalteten Reverse Proxy gilt:
 
 - Der `Authorization`-Header muss unverändert bis zur Anwendung

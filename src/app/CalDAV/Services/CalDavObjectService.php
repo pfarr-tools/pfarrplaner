@@ -46,27 +46,24 @@ class CalDavObjectService
     /**
      * Liefert alle Kalenderobjekte einer Verbindung in deterministischer Reihenfolge.
      *
+     * Optional wird die Erzeugung auf einen Zeitraum eingegrenzt, damit
+     * calendar-query-Abfragen nicht den gesamten Kalender serialisieren.
+     *
+     * @param  CarbonImmutable|null  $rangeStart  Optionaler Beginn des Zeitraums.
+     * @param  CarbonImmutable|null  $rangeEnd  Optionales Ende des Zeitraums.
      * @return list<CalendarObjectData>
      */
-    public function objectsFor(User $user, CalendarConnection $connection): array
-    {
+    public function objectsFor(
+        User $user,
+        CalendarConnection $connection,
+        ?CarbonImmutable $rangeStart = null,
+        ?CarbonImmutable $rangeEnd = null,
+    ): array {
         $host = $this->host();
         $objects = [];
-        foreach ($this->entriesFor($user, $connection) as $entry) {
-            $uri = $this->uriFor($entry);
-            $calendarData = $this->serializer->serializeEntryWithUid(
-                $entry->toCalendarEntryData(),
-                $this->uidFor($entry, $host),
-                $entry->created_at,
-                $entry->updated_at,
-                $entry->revision,
-            );
-            $etag = $this->serializer->etag($calendarData);
-            $updatedAt = $entry->updated_at;
-            $lastModified = $updatedAt instanceof CarbonInterface
-                ? (int) $updatedAt->timestamp
-                : (int) $entry->starts_at->timestamp;
-            $objects[$uri] = new CalendarObjectData($uri, $calendarData, $etag, $lastModified);
+        foreach ($this->entriesFor($user, $connection, $rangeStart, $rangeEnd) as $entry) {
+            $object = $this->serializeEntry($entry, $host);
+            $objects[$object->uri] = $object;
         }
         ksort($objects);
 
@@ -74,12 +71,84 @@ class CalDavObjectService
     }
 
     /**
+     * Liefert eine gebündelte Auswahl an Kalenderobjekten anhand ihrer URIs.
+     *
+     * @param  list<string>  $uris  Angeforderte Objekt-URIs.
+     * @return list<CalendarObjectData>
+     */
+    public function objectsForUris(User $user, CalendarConnection $connection, array $uris): array
+    {
+        if ($uris === []) {
+            return [];
+        }
+        $wanted = [];
+        foreach ($uris as $uri) {
+            $wanted[$uri] = true;
+        }
+        $host = $this->host();
+        $objects = [];
+        foreach ($this->entriesFor($user, $connection) as $entry) {
+            $uri = $this->uriFor($entry);
+            if (! isset($wanted[$uri])) {
+                continue;
+            }
+            $objects[$uri] = $this->serializeEntry($entry, $host);
+        }
+        ksort($objects);
+
+        return array_values($objects);
+    }
+
+    /**
+     * Sucht ein einzelnes Kalenderobjekt anhand seiner URI.
+     */
+    public function objectForUri(User $user, CalendarConnection $connection, string $uri): ?CalendarObjectData
+    {
+        $host = $this->host();
+        foreach ($this->entriesFor($user, $connection) as $entry) {
+            if ($this->uriFor($entry) === $uri) {
+                return $this->serializeEntry($entry, $host);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Serialisiert einen Kalendereintrag in ein CalDAV-Objekt.
+     */
+    private function serializeEntry(CalendarEntry $entry, string $host): CalendarObjectData
+    {
+        $uri = $this->uriFor($entry);
+        $calendarData = $this->serializer->serializeEntryWithUid(
+            $entry->toCalendarEntryData(),
+            $this->uidFor($entry, $host),
+            $entry->created_at,
+            $entry->updated_at,
+            $entry->revision,
+        );
+        $etag = $this->serializer->etag($calendarData);
+        $updatedAt = $entry->updated_at;
+        $lastModified = $updatedAt instanceof CarbonInterface
+            ? (int) $updatedAt->timestamp
+            : (int) $entry->starts_at->timestamp;
+
+        return new CalendarObjectData($uri, $calendarData, $etag, $lastModified);
+    }
+
+    /**
      * Liefert die für eine Verbindung autorisierten Kalendereinträge.
      *
+     * @param  CarbonImmutable|null  $rangeStart  Optionaler Beginn des Zeitraums.
+     * @param  CarbonImmutable|null  $rangeEnd  Optionales Ende des Zeitraums.
      * @return list<CalendarEntry>
      */
-    public function entriesFor(User $user, CalendarConnection $connection): array
-    {
+    public function entriesFor(
+        User $user,
+        CalendarConnection $connection,
+        ?CarbonImmutable $rangeStart = null,
+        ?CarbonImmutable $rangeEnd = null,
+    ): array {
         $userId = $user->getKey();
         if (! is_int($userId) && ! is_string($userId)) {
             return [];
@@ -94,39 +163,45 @@ class CalDavObjectService
         $entries = [];
         $serviceIds = [];
         $fromServices = CarbonImmutable::now('Europe/Berlin')->subMonths(12)->startOfDay()->utc();
+        $fromEarliest = CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC');
         $farFuture = CarbonImmutable::parse('2999-12-31 23:59:59', 'UTC');
         $includeHidden = $connection->filterFlag('include_hidden');
+        $serviceRange = $this->effectiveRange($fromServices, $farFuture, $rangeStart, $rangeEnd);
 
-        foreach ($connection->cities as $city) {
-            $connectionType = $connection->connectionTypeForCity($city);
-            if ($connectionType === 0) {
-                continue;
-            }
-            $query = new CalendarQuery(
-                start: $fromServices,
-                end: $farFuture,
-                sourceTypes: ['service'],
-                cityIds: $this->expandCityIds([$city->id]),
-                userIds: $connectionType === CalendarConnection::CONNECTION_TYPE_OWN ? [$userId] : null,
-                visibilities: $includeHidden ? null : [CalendarEntryVisibility::PUBLIC],
-                includeRecurring: true,
-            );
-            foreach ($this->feeds->query($user, $query) as $entry) {
-                if ($entry->source_type !== 'service') {
+        if ($serviceRange !== null) {
+            [$serviceStart, $serviceEnd] = $serviceRange;
+            foreach ($connection->cities as $city) {
+                $connectionType = $connection->connectionTypeForCity($city);
+                if ($connectionType === 0) {
                     continue;
                 }
-                if (($entry->metadata['event_class'] ?? 'service') !== 'service') {
-                    continue;
+                $query = new CalendarQuery(
+                    start: $serviceStart,
+                    end: $serviceEnd,
+                    sourceTypes: ['service'],
+                    cityIds: $this->expandCityIds([$city->id]),
+                    userIds: $connectionType === CalendarConnection::CONNECTION_TYPE_OWN ? [$userId] : null,
+                    visibilities: $includeHidden ? null : [CalendarEntryVisibility::PUBLIC],
+                    includeRecurring: true,
+                );
+                foreach ($this->feeds->query($user, $query) as $entry) {
+                    if ($entry->source_type !== 'service') {
+                        continue;
+                    }
+                    if (($entry->metadata['event_class'] ?? 'service') !== 'service') {
+                        continue;
+                    }
+                    $entries[$entry->uuid] = $entry;
+                    $serviceIds[(string) $entry->source_id] = true;
                 }
-                $entries[$entry->uuid] = $entry;
-                $serviceIds[(string) $entry->source_id] = true;
             }
         }
 
-        if ($connection->filterFlag('include_vacations')) {
+        $absenceRange = $this->effectiveRange($fromEarliest, $farFuture, $rangeStart, $rangeEnd);
+        if ($connection->filterFlag('include_vacations') && $absenceRange !== null) {
             $absenceQuery = new CalendarQuery(
-                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
-                end: $farFuture,
+                start: $absenceRange[0],
+                end: $absenceRange[1],
                 sourceTypes: ['absence'],
                 userIds: [$userId],
             );
@@ -162,10 +237,11 @@ class CalDavObjectService
 
         $includeAlternate = $connection->filterFlag('include_alternate');
         $includeAnniversaries = $connection->filterFlag('include_rite_anniversaries');
-        if (($includeAlternate || $includeAnniversaries) && $serviceIds !== []) {
+        $riteRange = $this->effectiveRange($fromEarliest, $farFuture, $rangeStart, $rangeEnd);
+        if (($includeAlternate || $includeAnniversaries) && $serviceIds !== [] && $riteRange !== null) {
             $riteQuery = new CalendarQuery(
-                start: CarbonImmutable::parse('1900-01-01 00:00:00', 'UTC'),
-                end: $farFuture,
+                start: $riteRange[0],
+                end: $riteRange[1],
                 sourceTypes: ['baptism', 'funeral', 'wedding'],
             );
             foreach ($this->feeds->query($user, $riteQuery) as $entry) {
@@ -184,6 +260,23 @@ class CalDavObjectService
         }
 
         return array_values($entries);
+    }
+
+    /**
+     * Ermittelt den wirksamen Abfragezeitraum aus Standardgrenzen und Filter.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    private function effectiveRange(
+        CarbonImmutable $defaultStart,
+        CarbonImmutable $defaultEnd,
+        ?CarbonImmutable $rangeStart,
+        ?CarbonImmutable $rangeEnd,
+    ): ?array {
+        $start = $rangeStart !== null && $rangeStart->greaterThan($defaultStart) ? $rangeStart : $defaultStart;
+        $end = $rangeEnd !== null && $rangeEnd->lessThan($defaultEnd) ? $rangeEnd : $defaultEnd;
+
+        return $end > $start ? [$start, $end] : null;
     }
 
     /**

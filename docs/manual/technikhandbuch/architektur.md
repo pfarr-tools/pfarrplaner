@@ -461,20 +461,30 @@ verteilt OPTIONS, PROPFIND, REPORT, GET und HEAD auf die Dienste unter
   Eigentümerbindung an jedem Pfad.
 - `DavXmlRequestParser` und `DavXmlResponseBuilder` verarbeiten XML
   namespace-bewusst über `DOMDocument`, lehnen DTDs/Entitäten ab und begrenzen
-  Request-Größe sowie Multiget-Umfang.
+  Request-Größe, Elementanzahl, Tiefe sowie Multiget-Umfang.
 - `DavPropertyService` erzeugt WebDAV-/CalDAV-Eigenschaften inklusive
-  `supported-report-set`, Component-Set und Conditional-Request-Metadaten.
+  `supported-report-set`, Component-Set, `DAV:sync-token` und
+  Conditional-Request-Metadaten; zustandsabhängige Collection-Eigenschaften
+  werden erst bei Bedarf berechnet.
 - `CalDavSyncService` berechnet inkrementelle Änderungen über persistierte
-  Objekt-Snapshots (`calendar_dav_sync_snapshots`) und gibt kalenderspezifische
-  Sync-Tokens aus; gelöschte Objekte erscheinen als 404-Tombstones.
+  Objekt-Snapshots (`calendar_dav_sync_snapshots`) und gibt kalenderspezifische,
+  URI-förmige Sync-Tokens aus; gelöschte Objekte erscheinen als
+  404-Tombstones. Filter- und Rechteänderungen ergeben sich aus dem Vergleich
+  der autorisierten Objektbestände. `calendar-query` filtert Zeiträume bereits
+  vor der Serialisierung, `calendar-multiget` und `GET`/`HEAD` lösen nur die
+  angefragten Objekte auf.
 
 `AuthenticateDavApiToken` prüft ausschließlich persönliche Sanctum- oder
-übergangsweise gültige Legacy-API-Tokens und begrenzt Fehlversuche. Die
-frühere SabreDAV-Integration und die `sabre/dav`-Abhängigkeit sind entfernt;
-`sabre/vobject` bleibt als direkte Abhängigkeit für iCalendar-Verarbeitung
-erhalten. `CalDavHttpFeatureTest` und `NativeCalDavFeatureTest` decken
-Discovery, Reports, Conditional Requests, Read-only-Verhalten, XML-Sicherheit,
-Sync-Deltas und Mandantentrennung ab.
+übergangsweise gültige Legacy-API-Tokens, lehnt reine Kalenderfeed-Tokens ab
+und begrenzt Fehlversuche. Die frühere SabreDAV-Integration und die
+`sabre/dav`-Abhängigkeit sind entfernt; `sabre/vobject` bleibt als direkte
+Abhängigkeit für iCalendar-Verarbeitung erhalten. `CalDavHttpFeatureTest`,
+`CalDavAuthenticationFeatureTest`, `NativeCalDavFeatureTest` und
+`CalDavProtocolComplianceFeatureTest` decken Discovery, Reports, Conditional
+Requests, Read-only-Verhalten, XML-Sicherheit, Sync-Deltas, Mandantentrennung,
+Cache-Header und die selektive Serialisierung ab. Die reproduzierbare
+Protokoll- und Clientmatrix sowie die Evaluierung von CalDAVTester stehen im
+Kapitel [Kalender-Client-Kompatibilität](kalender-client-kompatibilitaet.md).
 
 ### Terminserien, Ausnahmen und Schulferien
 

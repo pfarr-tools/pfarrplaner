@@ -19,10 +19,12 @@ use App\Http\Middleware\RequireTwoFactorRecovery;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Symfony\Component\HttpFoundation\Response;
 
 $verbs = [
     'GET',
@@ -57,7 +59,12 @@ $statelessMiddleware = [
     RequireSecurityOnboarding::class,
 ];
 
-Route::permanentRedirect('/.well-known/caldav', '/dav/')->withoutMiddleware($statelessMiddleware);
+Route::any('/.well-known/caldav', static function (Request $request): Response {
+    return response('', 301, [
+        'Location' => $request->getSchemeAndHttpHost().'/dav/',
+        'Cache-Control' => 'public, max-age=3600',
+    ]);
+})->withoutMiddleware($statelessMiddleware)->name('dav.well-known');
 
 Route::any('/dav/{any?}', [CalDavController::class, 'handle'])
     ->middleware(AuthenticateDavApiToken::class)

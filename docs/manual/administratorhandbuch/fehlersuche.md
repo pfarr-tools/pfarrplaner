@@ -71,7 +71,9 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   **Sicherheit → Tokens verwalten**. Ein normales Kontopasswort oder ein
   abgelaufenes Legacy-Token liefert HTTP 401.
 - Die URL muss unter `/dav/` liegen; `/.well-known/caldav` leitet auf `/dav/`
-  weiter.
+  weiter. Ein reines Kalenderfeed-Token mit `calendar:feed` ist nur für
+  `/ical/...` gedacht und wird an `/dav/` mit HTTP 401 abgelehnt; ein
+  persönliches Token aus **Sicherheit → Tokens verwalten** verwenden.
 - Der Reverse Proxy muss den `Authorization`-Header weiterreichen und darf für
   `/dav/*` keine eigene zusätzliche Basic-Authentifizierung erzwingen. Ein
   fremder Realm wie `restricted` statt `Pfarrplaner DAV` deutet auf eine solche
@@ -82,7 +84,13 @@ zuerst die Zugangsdaten und den vorgeschalteten Proxy:
   eine vorgeschaltete Proxy-Regel hin; aktualisieren Sie in diesem Fall das
   Image. Schreibmethoden müssen mit HTTP 405 und `Allow`-Header abgelehnt
   werden. Bei HTTP 403 `valid-sync-token` verwirft der Client seinen alten
-  Sync-Token und startet eine Vollsynchronisation.
+  Sync-Token und startet eine Vollsynchronisation. `OPTIONS` meldet
+  `DAV: 1, calendar-access, sync-collection`; der Kalender liefert im
+  `PROPFIND` ein stabiles `DAV:sync-token`. HTTP 507 mit
+  `number-of-matches-within-limits` zeigt eine angeforderte
+  `sync-collection`-Begrenzung an; ein Client ohne Begrenzung erhält alle
+  Änderungen. HTTP 413 bei `PROPFIND`/`REPORT` deutet auf zu große, zu tiefe
+  oder zu komplexe XML-Anfragen hin.
 - Für den Funktionstest genügt ein `PROPFIND` mit `Depth: 0` auf `/dav/` und
   auf den eigenen Kalenderpfad: Erwartet wird HTTP 207 mit
   `Content-Type: application/xml`, korrekten `href`-Werten und ohne

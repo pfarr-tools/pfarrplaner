@@ -24,7 +24,8 @@ class AuthenticateDavApiToken
         $attemptLimit = is_numeric($maxAttempts) ? max(1, (int) $maxAttempts) : 10;
         if (RateLimiter::tooManyAttempts($rateKey, $attemptLimit)) {
             return response('Too Many Requests', Response::HTTP_TOO_MANY_REQUESTS)
-                ->header('Retry-After', (string) RateLimiter::availableIn($rateKey));
+                ->header('Retry-After', (string) RateLimiter::availableIn($rateKey))
+                ->header('Cache-Control', 'no-store');
         }
         $user = is_string($email) && is_string($token)
             ? User::query()->where('email', $email)
@@ -33,7 +34,7 @@ class AuthenticateDavApiToken
                 ->first()
             : null;
 
-        $tokenUser = is_string($token) ? ApiTokenAuthenticator::findUser($token) : null;
+        $tokenUser = is_string($token) ? ApiTokenAuthenticator::findUserForCalDav($token) : null;
         if ($user === null
             || $tokenUser === null
             || $tokenUser->getKey() !== $user->getKey()
@@ -42,13 +43,16 @@ class AuthenticateDavApiToken
             || ($user->two_factor_recovery_required_at ?? '') !== '') {
             RateLimiter::increment($rateKey, 60);
             $appName = config('app.name');
+            $realm = is_string($appName) && $appName !== '' ? $appName : 'Pfarrplaner';
 
             return response('Unauthorized', Response::HTTP_UNAUTHORIZED)
-                ->header('WWW-Authenticate', 'Basic realm="'.(is_string($appName) ? $appName : '').' DAV"');
+                ->header('WWW-Authenticate', 'Basic realm="'.$realm.' DAV"')
+                ->header('Cache-Control', 'no-store');
         }
 
         RateLimiter::clear($rateKey);
         Auth::guard()->setUser($user);
+        $request->setUserResolver(static fn (): User => $user);
 
         /** @var Response $response */
         $response = $next($request);

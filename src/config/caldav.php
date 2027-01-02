@@ -13,6 +13,8 @@
 
 return [
     'max_xml_bytes' => 262144,
+    'max_xml_nodes' => 2000,
+    'max_xml_depth' => 32,
     'max_multiget' => 1000,
     'sync_token_days' => 30,
     'auth_rate_limit' => 10,

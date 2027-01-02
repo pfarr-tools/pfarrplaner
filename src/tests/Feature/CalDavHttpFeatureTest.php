@@ -147,7 +147,8 @@ XML;
         self::assertStringContainsString('sync-token', (string) $sync->getContent());
 
         $discovery = $this->flushHeaders()->get('/.well-known/caldav');
-        $discovery->assertRedirect('/dav/');
+        $discovery->assertStatus(301);
+        self::assertSame(url('/').'/dav/', $discovery->headers->get('Location'));
         self::assertSame([], $discovery->headers->getCookies());
     }
 

@@ -627,7 +627,7 @@ Kanalmatrix (jeweils mit erneut aufgebautem Kontext):
 | Web | Session, 2FA/Passkey-Onboarding | Gate/Policies der Route, Gemeinde-Scope, Inertia-Props | `AuthorizationPolicyMatrixUnitTest`, `UserWebFeatureTest`, `ServiceFeatureTest` |
 | API | Sanctum oder Legacy-Bearer-Token | dieselben Policies plus Resource-Whitelist; `CalendarAccessService` für Kalenderdaten | `ServiceApiFeatureTest`, `CalendarEntryApiFeatureTest`, `CitySecretExposureFeatureTest` |
 | Extranet | Sanctum-Gruppe `extranet` | Benutzer-/Gemeindebindung der Endpunkte; Gottesdienstlisten über `CalendarEventQueryService` mit dem Zugriffskontext der angemeldeten Person | `SecurityOnboardingFeatureTest`, `ContextualAuthorizationMatrixFeatureTest`, `CalendarEmbedMigrationFeatureTest` |
-| CalDAV | Kalendertoken/Basic-Auth der Verbindung | Eigentümerbindung, Token-Widerruf, Objektzugehörigkeit zum Kalender | `CalDavHttpFeatureTest`, `CalendarDefinitionFeatureTest` |
+| CalDAV | Persönliches Sanctum- oder gültiges Legacy-Token per Basic-Auth; Feed-Tokens und Kontopasswörter werden abgelehnt | Eigentümerbindung, Token-Widerruf, Objektzugehörigkeit zu Kalender und Filter, XML-/Größen-/Komplexitätsgrenzen, private Cache-Header | `CalDavAuthenticationFeatureTest`, `CalDavHttpFeatureTest`, `CalDavProtocolComplianceFeatureTest`, `NativeCalDavFeatureTest`, `CalendarDefinitionFeatureTest` |
 | Realtime | privater Broadcast-Kanal | Benutzer-ID bzw. sichtbare Gemeinde am Kanal | `SecurityBroadcastChannelAuthorizationFeatureTest` |
 
 Die Kalender-Read-Model-Schicht (`CalendarAccessService`,

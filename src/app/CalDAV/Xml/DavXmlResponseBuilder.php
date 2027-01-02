@@ -237,6 +237,7 @@ class DavXmlResponseBuilder
             409 => 'Conflict',
             413 => 'Payload Too Large',
             429 => 'Too Many Requests',
+            507 => 'Insufficient Storage',
             default => 'Internal Server Error',
         };
     }

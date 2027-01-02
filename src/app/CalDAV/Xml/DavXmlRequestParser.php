@@ -54,8 +54,10 @@ class DavXmlRequestParser
                 $properties = $this->propertyNames($child);
             } elseif ($child->localName === 'propname') {
                 $mode = PropfindMode::PROPNAME;
+                $properties = [];
             } elseif ($child->localName === 'allprop') {
                 $mode = PropfindMode::ALLPROP;
+                $properties = [];
             }
         }
 
@@ -91,16 +93,25 @@ class DavXmlRequestParser
      */
     private function parseCalendarQuery(DOMElement $root): ReportRequest
     {
-        $properties = $this->reportProperties($root);
+        $selection = $this->reportSelection($root);
         $filter = null;
+        $filterCount = 0;
         foreach ($this->childElements($root) as $child) {
-            if ($child->namespaceURI !== DavNamespaces::CALDAV || $child->localName !== 'filter') {
-                continue;
+            if ($child->namespaceURI === DavNamespaces::CALDAV && $child->localName === 'filter') {
+                $filterCount++;
+                if ($filterCount > 1) {
+                    throw new DavException(400, null, 'Mehrere Filter sind unzulässig.');
+                }
+                $filter = $this->parseFilter($child);
             }
-            $filter = $this->parseFilter($child);
         }
 
-        return new ReportRequest(DavReportType::CALENDAR_QUERY, $properties, filter: $filter);
+        return new ReportRequest(
+            DavReportType::CALENDAR_QUERY,
+            $selection['properties'],
+            filter: $filter,
+            mode: $selection['mode'],
+        );
     }
 
     /**
@@ -108,7 +119,7 @@ class DavXmlRequestParser
      */
     private function parseCalendarMultiget(DOMElement $root): ReportRequest
     {
-        $properties = $this->reportProperties($root);
+        $selection = $this->reportSelection($root);
         $hrefs = [];
         foreach ($this->childElements($root) as $child) {
             if ($child->namespaceURI === DavNamespaces::DAV && $child->localName === 'href') {
@@ -119,7 +130,12 @@ class DavXmlRequestParser
             }
         }
 
-        return new ReportRequest(DavReportType::CALENDAR_MULTIGET, $properties, $hrefs);
+        return new ReportRequest(
+            DavReportType::CALENDAR_MULTIGET,
+            $selection['properties'],
+            $hrefs,
+            mode: $selection['mode'],
+        );
     }
 
     /**
@@ -127,8 +143,9 @@ class DavXmlRequestParser
      */
     private function parseSyncCollection(DOMElement $root): ReportRequest
     {
-        $properties = $this->reportProperties($root);
+        $selection = $this->reportSelection($root);
         $syncToken = null;
+        $limit = null;
         foreach ($this->childElements($root) as $child) {
             if ($child->namespaceURI !== DavNamespaces::DAV) {
                 continue;
@@ -136,28 +153,74 @@ class DavXmlRequestParser
             if ($child->localName === 'sync-token') {
                 $value = trim($child->textContent);
                 $syncToken = $value === '' ? null : $value;
-            } elseif ($child->localName === 'sync-level' && trim($child->textContent) !== '1') {
-                throw new DavException(403, '{DAV:}sync-traversal-supported', 'Nur sync-level 1 wird unterstützt.');
+            } elseif ($child->localName === 'sync-level') {
+                $level = trim($child->textContent);
+                if ($level !== '1') {
+                    throw new DavException(403, '{DAV:}sync-traversal-supported', 'Nur sync-level 1 wird unterstützt.');
+                }
+            } elseif ($child->localName === 'limit') {
+                $limit = $this->parseLimit($child);
             }
         }
 
-        return new ReportRequest(DavReportType::SYNC_COLLECTION, $properties, syncToken: $syncToken);
+        return new ReportRequest(
+            DavReportType::SYNC_COLLECTION,
+            $selection['properties'],
+            syncToken: $syncToken,
+            mode: $selection['mode'],
+            limit: $limit,
+        );
     }
 
     /**
-     * Liest die angeforderte Eigenschaftsliste eines Reports.
+     * Liest die Eigenschaftsauswahl eines Reports.
      *
-     * @return list<DavPropertyName>
+     * @return array{mode: PropfindMode, properties: list<DavPropertyName>}
      */
-    private function reportProperties(DOMElement $root): array
+    private function reportSelection(DOMElement $root): array
     {
+        $mode = PropfindMode::PROPS;
+        $properties = [new DavPropertyName(DavNamespaces::DAV, 'getetag')];
         foreach ($this->childElements($root) as $child) {
-            if ($child->namespaceURI === DavNamespaces::DAV && $child->localName === 'prop') {
-                return $this->propertyNames($child);
+            if ($child->namespaceURI !== DavNamespaces::DAV) {
+                continue;
+            }
+            if ($child->localName === 'prop') {
+                $mode = PropfindMode::PROPS;
+                $properties = $this->propertyNames($child);
+            } elseif ($child->localName === 'allprop') {
+                $mode = PropfindMode::ALLPROP;
+                $properties = [];
+            } elseif ($child->localName === 'propname') {
+                $mode = PropfindMode::PROPNAME;
+                $properties = [];
             }
         }
 
-        return [new DavPropertyName(DavNamespaces::DAV, 'getetag')];
+        return ['mode' => $mode, 'properties' => $properties];
+    }
+
+    /**
+     * Liest die optionale Ergebnisbegrenzung eines sync-collection-Reports.
+     */
+    private function parseLimit(DOMElement $limit): int
+    {
+        $value = null;
+        foreach ($this->childElements($limit) as $child) {
+            if ($child->namespaceURI !== DavNamespaces::DAV || $child->localName !== 'nresults') {
+                continue;
+            }
+            $raw = trim($child->textContent);
+            if ($raw === '' || ! ctype_digit($raw) || (int) $raw < 1) {
+                throw new DavException(400, null, 'Ungültige Ergebnisbegrenzung.');
+            }
+            $value = (int) $raw;
+        }
+        if ($value === null) {
+            throw new DavException(400, null, 'Ungültige Ergebnisbegrenzung.');
+        }
+
+        return $value;
     }
 
     /**
@@ -168,64 +231,92 @@ class DavXmlRequestParser
         $component = null;
         $start = null;
         $end = null;
-        $sawCompFilter = false;
+        $found = false;
         foreach ($this->childElements($filter) as $child) {
             if ($child->namespaceURI !== DavNamespaces::CALDAV || $child->localName !== 'comp-filter') {
                 throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
             }
-            $sawCompFilter = true;
-            $name = $child->getAttribute('name');
-            if ($name === 'VCALENDAR') {
-                foreach ($this->childElements($child) as $nested) {
-                    if ($nested->namespaceURI !== DavNamespaces::CALDAV) {
-                        continue;
-                    }
-                    if ($nested->localName === 'comp-filter') {
-                        $nestedName = $nested->getAttribute('name');
-                        if ($nestedName === 'VEVENT') {
-                            $component = 'VEVENT';
-                        } elseif ($nestedName === 'VCALENDAR' || $nestedName === '') {
-                            continue;
-                        } else {
-                            throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Komponentenfilter wird nicht unterstützt.');
-                        }
-                        [$nestedStart, $nestedEnd] = $this->timeRange($nested);
-                        $start = $nestedStart ?? $start;
-                        $end = $nestedEnd ?? $end;
-                    } elseif ($nested->localName === 'time-range') {
-                        [$nestedStart, $nestedEnd] = $this->timeRange($child);
-                        $start = $nestedStart ?? $start;
-                        $end = $nestedEnd ?? $end;
-                    } else {
-                        throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
-                    }
-                }
-            } else {
+            if ($found) {
+                throw new DavException(400, null, 'Mehrere Komponentenfilter sind unzulässig.');
+            }
+            $found = true;
+            if ($child->getAttribute('name') !== 'VCALENDAR') {
                 throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
             }
+            foreach ($this->childElements($child) as $nested) {
+                if ($nested->namespaceURI !== DavNamespaces::CALDAV) {
+                    throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
+                }
+                if ($nested->localName === 'comp-filter') {
+                    if ($nested->getAttribute('name') !== 'VEVENT') {
+                        throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Komponentenfilter wird nicht unterstützt.');
+                    }
+                    $component = 'VEVENT';
+                    [$nestedStart, $nestedEnd] = $this->parseComponentFilter($nested);
+                    $start = $nestedStart ?? $start;
+                    $end = $nestedEnd ?? $end;
+                } elseif ($nested->localName === 'time-range') {
+                    [$nestedStart, $nestedEnd] = $this->parseTimeRange($nested);
+                    $start = $nestedStart ?? $start;
+                    $end = $nestedEnd ?? $end;
+                } else {
+                    throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
+                }
+            }
         }
-        if (! $sawCompFilter) {
+        if (! $found) {
             throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
+        }
+        if ($start !== null && $end !== null && $end <= $start) {
+            throw new DavException(400, null, 'Ungültiger Zeitraum im Filter.');
         }
 
         return new DavCalendarFilter($component, $start, $end);
     }
 
     /**
-     * Liest eine optionale time-range aus einem Komponentenfilter.
+     * Parst die zulässigen Kindelemente eines VEVENT-Komponentenfilters.
      *
      * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
      */
-    private function timeRange(DOMElement $component): array
+    private function parseComponentFilter(DOMElement $component): array
     {
         $start = null;
         $end = null;
+        $sawTimeRange = false;
         foreach ($this->childElements($component) as $child) {
             if ($child->namespaceURI !== DavNamespaces::CALDAV || $child->localName !== 'time-range') {
-                continue;
+                throw new DavException(403, '{'.DavNamespaces::CALDAV.'}supported-filter', 'Filter wird nicht unterstützt.');
             }
-            $start = $this->parseDate($child->getAttribute('start'));
-            $end = $this->parseDate($child->getAttribute('end'));
+            if ($sawTimeRange) {
+                throw new DavException(400, null, 'Mehrere Zeitraumfilter sind unzulässig.');
+            }
+            $sawTimeRange = true;
+            [$start, $end] = $this->parseTimeRange($child);
+        }
+        if ($start !== null && $end !== null && $end <= $start) {
+            throw new DavException(400, null, 'Ungültiger Zeitraum im Filter.');
+        }
+
+        return [$start, $end];
+    }
+
+    /**
+     * Parst Anfang und Ende eines CALDAV:time-range-Elements.
+     *
+     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
+     */
+    private function parseTimeRange(DOMElement $range): array
+    {
+        $startValue = trim($range->getAttribute('start'));
+        $endValue = trim($range->getAttribute('end'));
+        if ($startValue === '' && $endValue === '') {
+            throw new DavException(400, null, 'Zeitraumfilter benötigt start oder end.');
+        }
+        $start = $this->parseDate($startValue);
+        $end = $this->parseDate($endValue);
+        if ($start !== null && $end !== null && $end <= $start) {
+            throw new DavException(400, null, 'Ungültiger Zeitraum im Filter.');
         }
 
         return [$start, $end];
@@ -300,11 +391,38 @@ class DavXmlRequestParser
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
-        if (! $loaded || $document->documentElement === null || $document->doctype !== null) {
+        if (! $loaded || ! $document->documentElement instanceof DOMElement || $document->doctype !== null) {
             throw new DavException(400, null, 'XML ist nicht wohlgeformt.');
         }
+        $this->enforceComplexityLimits($document->documentElement);
 
         return $document->documentElement;
+    }
+
+    /**
+     * Begrenzt Tiefe und Elementanzahl eines XML-Dokuments.
+     */
+    private function enforceComplexityLimits(DOMElement $root): void
+    {
+        $maxNodes = config('caldav.max_xml_nodes', 2000);
+        $nodeLimit = is_numeric($maxNodes) ? max(1, (int) $maxNodes) : 2000;
+        $maxDepth = config('caldav.max_xml_depth', 32);
+        $depthLimit = is_numeric($maxDepth) ? max(1, (int) $maxDepth) : 32;
+        /** @var list<array{0: DOMElement, 1: int}> $stack */
+        $stack = [[$root, 1]];
+        $count = 0;
+        while ($stack !== []) {
+            $item = array_pop($stack);
+            $count++;
+            if ($count > $nodeLimit || $item[1] > $depthLimit) {
+                throw new DavException(413, null, 'XML-Anfrage ist zu komplex.');
+            }
+            foreach ($item[0]->childNodes as $node) {
+                if ($node instanceof DOMElement) {
+                    $stack[] = [$node, $item[1] + 1];
+                }
+            }
+        }
     }
 
     /**

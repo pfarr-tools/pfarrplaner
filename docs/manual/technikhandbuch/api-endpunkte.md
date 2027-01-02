@@ -35,8 +35,8 @@ Synchronizer vorgesehen.
 | `PROPFIND` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | Kalender-Eigenschaften, Depth 0/1 |
 | `REPORT` | `/dav/calendars/{email}/{slug}/` | HTTP Basic: E-Mail + persönliches Sanctum-Token | `calendar-query`, `calendar-multiget`, `sync-collection` |
 | `GET`/`HEAD` | `/dav/calendars/{email}/{slug}/{objekt}.ics` | HTTP Basic: E-Mail + persönliches Sanctum-Token | einzelner iCalendar-Termin |
-| `OPTIONS` | `/dav/` und Kalenderpfade | HTTP Basic | `Allow`- und `DAV`-Header |
-| `GET` | `/.well-known/caldav` | öffentlich | Weiterleitung auf `/dav/` |
+| `OPTIONS` | `/dav/` und Kalenderpfade | HTTP Basic | `Allow`- und `DAV`-Header (`1, calendar-access, sync-collection`) |
+| `GET`/`HEAD`/`PROPFIND`/`OPTIONS` | `/.well-known/caldav` | öffentlich | Weiterleitung (301) auf `/dav/` |
 
 Fehlende, falsche, widerrufene oder fremde Zugangsdaten liefern HTTP 401 mit
 `WWW-Authenticate: Basic realm="<APP_NAME> DAV"`; fremde oder unbekannte
@@ -44,23 +44,38 @@ Kalender liefern 404/403 als DAV-XML. Ungültige DAV-XML-Anfragen antworten mit
 400 und einem DAV-Fehler statt HTTP 200. Kalenderdaten sind nur lesbar; Termine
 bleiben über die gewohnten iCalendar-UIDs und `.ics`-URIs kompatibel.
 Die Erzeugung der Kalendereinträge lädt die benötigten Relationen gebündelt und
-vermeidet Teilnehmerabfragen pro Termin. Das Octane-Zeitlimit
+vermeidet Teilnehmerabfragen pro Termin. `calendar-query` grenzt die Erzeugung
+vorab auf den angefragten Zeitraum ein, `calendar-multiget` und `GET`/`HEAD`
+serialisieren nur die angeforderten Objekte, und eine reine Discovery auf dem
+Kalender-Home löst keine Objektserialisierung aus. Das Octane-Zeitlimit
 (`OCTANE_MAX_EXECUTION_TIME`, Standard 30 Sekunden) beendet überlange
 DAV-Anfragen mit HTTP 408.
 
 Der Endpunkt ist vollständig nativ in Laravel implementiert und benötigt kein
-SabreDAV. `PROPFIND` unterstützt explizite Eigenschaften, `allprop`, `propname`
-sowie Depth 0 und 1; `Depth: infinity` wird mit `propfind-finite-depth`
-abgelehnt. `calendar-query` filtert VEVENTs nach Zeitraum, `calendar-multiget`
-prüft jede HREF einzeln und begrenzt Massenabfragen, `sync-collection`
-vergleicht persistierte Objekt-Snapshots (`calendar_dav_sync_snapshots`) und
-liefert hinzugefügte, geänderte und gelöschte URIs. Abgelaufene oder unbekannte
-Sync-Tokens antworten mit HTTP 403 und `valid-sync-token`, damit Clients eine
-Vollsynchronisation starten. `GET`/`HEAD` unterstützen `ETag`,
-`Last-Modified`, `If-None-Match` und `If-Modified-Since`. Schreibmethoden
-liefern HTTP 405 mit `Allow`-Header; XML-Parser akzeptieren weder DTDs noch
-Entitäten und begrenzen die Request-Größe. Ungültige Anmeldeversuche sind pro
-Konto/IP ratenbegrenzt.
+SabreDAV. `PROPFIND` und die REPORT-Eigenschaftsauswahl unterstützen explizite
+Eigenschaften, `allprop` und `propname`; `PROPFIND` unterstützt Depth 0 und 1,
+`Depth: infinity` wird mit `propfind-finite-depth` abgelehnt. Kalender-Collections
+liefern `DAV:sync-token` mit einem stabilen URI-förmigen Token und
+`DAV:supported-report-set` für `calendar-query`, `calendar-multiget` und
+`sync-collection`. `calendar-query` filtert VEVENTs nach Zeitraum und lehnt
+nicht unterstützte Komponenten- und Property-Filter mit `supported-filter`
+ab. `calendar-multiget` prüft jede HREF einzeln, begrenzt Massenabfragen und
+liefert für ungültige, fremde oder unbekannte HREFs sichere 404-Antworten.
+`sync-collection` vergleicht persistierte Objekt-Snapshots
+(`calendar_dav_sync_snapshots`) und liefert hinzugefügte, geänderte und
+gelöschte URIs; Filter- und Rechteänderungen erscheinen als Delta, abgelaufene
+oder unbekannte Sync-Tokens antworten mit HTTP 403 und `valid-sync-token`, damit
+Clients eine Vollsynchronisation starten. Die optionale Ergebnisbegrenzung
+`DAV:limit` wird bei Überschreitung mit HTTP 507 und
+`number-of-matches-within-limits` beantwortet. `GET`/`HEAD` unterstützen
+`ETag`, `Last-Modified`, `If-None-Match` und `If-Modified-Since`; alle
+authentifizierten DAV-Antworten tragen `Cache-Control: private, no-cache,
+must-revalidate`. Schreibmethoden liefern HTTP 405 mit `Allow`-Header; der
+XML-Parser akzeptiert weder DTDs noch Entitäten und begrenzt Request-Größe
+(`caldav.max_xml_bytes`), Elementanzahl (`caldav.max_xml_nodes`) und Tiefe
+(`caldav.max_xml_depth`). Ungültige Anmeldeversuche sind pro Konto/IP
+ratenbegrenzt; Kalenderfeed-Tokens mit `calendar:feed` werden an `/dav/`
+abgelehnt.
 
 iCalendar-Feeds bleiben unter `/ical/...` und authentifizieren über den Token
 im Link. Sie liefern `text/calendar; charset=utf-8`, einen deterministischen

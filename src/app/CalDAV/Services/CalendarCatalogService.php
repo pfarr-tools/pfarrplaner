@@ -18,6 +18,7 @@ use App\CalDAV\Data\CalendarObjectData;
 use App\Models\Calendar\CalendarDefinition;
 use App\Models\Calendar\External\CalendarConnection;
 use App\Models\People\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
@@ -80,19 +81,38 @@ class CalendarCatalogService
     /**
      * Liefert alle Kalenderobjekte eines Kalenders in deterministischer Reihenfolge.
      *
+     * @param  CarbonImmutable|null  $rangeStart  Optionaler Beginn des Zeitraums.
+     * @param  CarbonImmutable|null  $rangeEnd  Optionales Ende des Zeitraums.
      * @return list<CalendarObjectData>
      */
-    public function objectsFor(User $user, CalendarCollectionData $calendar): array
-    {
-        $connection = CalendarConnection::query()
-            ->where('user_id', $user->id)
-            ->whereKey($calendar->connectionId)
-            ->first();
+    public function objectsFor(
+        User $user,
+        CalendarCollectionData $calendar,
+        ?CarbonImmutable $rangeStart = null,
+        ?CarbonImmutable $rangeEnd = null,
+    ): array {
+        $connection = $this->connectionFor($user, $calendar);
         if (! $connection instanceof CalendarConnection) {
             return [];
         }
 
-        return $this->objects->objectsFor($user, $connection);
+        return $this->objects->objectsFor($user, $connection, $rangeStart, $rangeEnd);
+    }
+
+    /**
+     * Liefert eine gebündelte Auswahl von Kalenderobjekten anhand ihrer URIs.
+     *
+     * @param  list<string>  $uris  Angeforderte Objekt-URIs.
+     * @return list<CalendarObjectData>
+     */
+    public function objectsForUris(User $user, CalendarCollectionData $calendar, array $uris): array
+    {
+        $connection = $this->connectionFor($user, $calendar);
+        if (! $connection instanceof CalendarConnection) {
+            return [];
+        }
+
+        return $this->objects->objectsForUris($user, $connection, $uris);
     }
 
     /**
@@ -100,29 +120,28 @@ class CalendarCatalogService
      */
     public function findObject(User $user, CalendarCollectionData $calendar, string $uri): ?CalendarObjectData
     {
-        foreach ($this->objectsFor($user, $calendar) as $object) {
-            if ($object->uri === $uri) {
-                return $object;
-            }
+        $connection = $this->connectionFor($user, $calendar);
+        if (! $connection instanceof CalendarConnection) {
+            return null;
         }
 
-        return null;
+        return $this->objects->objectForUri($user, $connection, $uri);
     }
 
     /**
      * Liefert einen ETag-ähnlichen Änderungsmarker für eine Collection.
+     *
+     * @param  list<CalendarObjectData>|null  $objects  Optional bereits erzeugte Objekte.
      */
-    public function ctag(User $user, CalendarCollectionData $calendar): string
+    public function ctag(User $user, CalendarCollectionData $calendar, ?array $objects = null): string
     {
-        $connection = CalendarConnection::query()
-            ->where('user_id', $user->id)
-            ->whereKey($calendar->connectionId)
-            ->first();
+        $connection = $this->connectionFor($user, $calendar);
         if (! $connection instanceof CalendarConnection) {
             return '';
         }
+        $objects ??= $this->objects->objectsFor($user, $connection);
         $parts = [];
-        foreach ($this->objects->objectsFor($user, $connection) as $object) {
+        foreach ($objects as $object) {
             $parts[] = $object->uri.'|'.$object->etag.'|'.$object->lastModified;
         }
 
@@ -130,26 +149,37 @@ class CalendarCatalogService
     }
 
     /**
-     * Liefert alle kompatiblen Slugs einer Connection.
+     * Suche die autorisierte Verbindung zu einem Kalender eines Kontos.
+     */
+    private function connectionFor(User $user, CalendarCollectionData $calendar): ?CalendarConnection
+    {
+        $connection = CalendarConnection::query()
+            ->where('user_id', $user->id)
+            ->whereKey($calendar->connectionId)
+            ->first();
+
+        return $connection instanceof CalendarConnection ? $connection : null;
+    }
+
+    /**
+     * Liefert die stabile Collection-Kennung einer Connection.
+     *
+     * Eine vorhandene Definition besitzt bereits den bei der Migration
+     * übernommenen Legacy-Slug. Ein zusätzlicher dynamischer Titel-Slug würde
+     * denselben Kalender mehrfach in der Discovery anzeigen und beim Client
+     * doppelte Termine erzeugen.
      *
      * @return list<string>
      */
     private function slugsFor(CalendarConnection $connection): array
     {
-        $slugs = [];
         $definition = $connection->definition;
-        if ($definition instanceof CalendarDefinition && $definition->slug !== '') {
-            $slugs[] = $definition->slug;
+        if ($definition instanceof CalendarDefinition && trim($definition->slug) !== '') {
+            return [$definition->slug];
         }
         $legacySlug = Str::slug((string) $connection->title);
-        if ($legacySlug !== '' && ! in_array($legacySlug, $slugs, true)) {
-            $slugs[] = $legacySlug;
-        }
-        if ($slugs === []) {
-            $slugs[] = 'kalender';
-        }
 
-        return $slugs;
+        return $legacySlug !== '' ? [$legacySlug] : ['kalender'];
     }
 
     /**

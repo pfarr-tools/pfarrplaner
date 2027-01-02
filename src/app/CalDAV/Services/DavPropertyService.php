@@ -30,12 +30,19 @@ use App\Models\People\User;
 class DavPropertyService
 {
     /**
-     * Erzeugt den Eigenschaftsdienst mit dem Kalenderkatalog.
+     * Erzeugt den Eigenschaftsdienst mit Katalog und Sync-Dienst.
      */
-    public function __construct(private readonly CalendarCatalogService $catalog) {}
+    public function __construct(
+        private readonly CalendarCatalogService $catalog,
+        private readonly CalDavSyncService $sync,
+    ) {}
 
     /**
      * Wählt Eigenschaften gemäß PROPFIND-Modus aus.
+     *
+     * Zustandsabhängige Collection-Eigenschaften werden erst berechnet, wenn
+     * sie tatsächlich angefordert werden. Dadurch vermeidet eine
+     * Kalender-Home-Discovery unnötige Serialisierung aller Kalenderobjekte.
      *
      * @param  list<DavPropertyName>  $requested  Angeforderte Eigenschaften.
      * @return array{properties: list<DavProperty>, notFound: list<DavPropertyName>}
@@ -43,30 +50,67 @@ class DavPropertyService
     public function select(DavResource $resource, User $user, array $requested, PropfindMode $mode): array
     {
         $available = $this->available($resource, $user);
+        $ctagKey = $this->calendarserverKey('getctag');
+        $syncTokenKey = $this->davKey('sync-token');
+        $isCalendar = $resource->type === DavResourceType::CALENDAR
+            && $resource->calendar instanceof CalendarCollectionData;
+
         if ($mode === PropfindMode::PROPNAME) {
             $properties = [];
             foreach ($available as $property) {
                 $properties[] = DavProperty::blank($property->name);
+            }
+            if ($isCalendar) {
+                $properties[] = DavProperty::blank($this->calendarserver('getctag'));
+                $properties[] = DavProperty::blank($this->dav('sync-token'));
             }
 
             return ['properties' => $properties, 'notFound' => []];
         }
         if ($mode === PropfindMode::ALLPROP) {
             $properties = [];
-            foreach ($available as $key => $property) {
-                if ($key === $this->caldavKey('calendar-data')) {
+            foreach ($available as $property) {
+                if ($property->name->key() === $this->caldavKey('calendar-data')
+                    || $property->name->key() === $syncTokenKey) {
                     continue;
                 }
                 $properties[] = $property;
+            }
+            if ($isCalendar) {
+                $state = $this->calendarState($resource, $user, true, false);
+                if (isset($state[$ctagKey])) {
+                    $properties[] = $state[$ctagKey];
+                }
             }
 
             return ['properties' => $properties, 'notFound' => []];
         }
 
+        $needsCtag = false;
+        $needsSyncToken = false;
+        foreach ($requested as $name) {
+            $key = $name->key();
+            if ($isCalendar && $key === $ctagKey) {
+                $needsCtag = true;
+            }
+            if ($isCalendar && $key === $syncTokenKey) {
+                $needsSyncToken = true;
+            }
+        }
+        $state = $isCalendar && ($needsCtag || $needsSyncToken)
+            ? $this->calendarState($resource, $user, $needsCtag, $needsSyncToken)
+            : [];
+
         $properties = [];
         $notFound = [];
         foreach ($requested as $name) {
-            $property = $available[$name->key()] ?? null;
+            $key = $name->key();
+            if ($isCalendar && isset($state[$key])) {
+                $properties[] = $state[$key];
+
+                continue;
+            }
+            $property = $available[$key] ?? null;
             if ($property instanceof DavProperty) {
                 $properties[] = $property;
             } else {
@@ -78,7 +122,7 @@ class DavPropertyService
     }
 
     /**
-     * Liefert alle für eine Ressource verfügbaren Eigenschaften.
+     * Liefert alle ohne Collection-Zustand verfügbaren Eigenschaften.
      *
      * @return array<string, DavProperty>
      */
@@ -119,10 +163,6 @@ class DavPropertyService
             if ($calendar->color !== null) {
                 $properties[$this->icalKey('calendar-color')] = DavProperty::text($this->ical('calendar-color'), $calendar->color);
             }
-            $properties[$this->calendarserverKey('getctag')] = DavProperty::text(
-                $this->calendarserver('getctag'),
-                $this->catalog->ctag($user, $calendar),
-            );
             $properties[$this->davKey('supported-report-set')] = DavProperty::reports($this->dav('supported-report-set'), [
                 $this->caldavKey('calendar-query'),
                 $this->caldavKey('calendar-multiget'),
@@ -136,6 +176,45 @@ class DavPropertyService
             $properties[$this->davKey('getcontenttype')] = DavProperty::text($this->dav('getcontenttype'), $object->contentType());
             $properties[$this->davKey('getcontentlength')] = DavProperty::text($this->dav('getcontentlength'), $object->size());
             $properties[$this->caldavKey('calendar-data')] = DavProperty::text($this->caldav('calendar-data'), $object->calendarData);
+            $properties[$this->davKey('supported-report-set')] = DavProperty::reports($this->dav('supported-report-set'), [
+                $this->caldavKey('calendar-query'),
+                $this->caldavKey('calendar-multiget'),
+            ]);
+        }
+
+        return $properties;
+    }
+
+    /**
+     * Erzeugt die angeforderten Zustandseigenschaften einer Kalender-Collection.
+     *
+     * @return array<string, DavProperty>
+     */
+    private function calendarState(
+        DavResource $resource,
+        User $user,
+        bool $withCtag,
+        bool $withSyncToken,
+    ): array {
+        if (! $resource->calendar instanceof CalendarCollectionData) {
+            return [];
+        }
+        if (! $withCtag && ! $withSyncToken) {
+            return [];
+        }
+        $objects = $this->catalog->objectsFor($user, $resource->calendar);
+        $properties = [];
+        if ($withCtag) {
+            $properties[$this->calendarserverKey('getctag')] = DavProperty::text(
+                $this->calendarserver('getctag'),
+                $this->catalog->ctag($user, $resource->calendar, $objects),
+            );
+        }
+        if ($withSyncToken) {
+            $properties[$this->davKey('sync-token')] = DavProperty::text(
+                $this->dav('sync-token'),
+                $this->sync->tokenFor($resource->calendar, $user, $objects),
+            );
         }
 
         return $properties;

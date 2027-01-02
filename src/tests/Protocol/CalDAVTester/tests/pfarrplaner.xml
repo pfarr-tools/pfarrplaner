@@ -1,0 +1,196 @@
+<?xml version="1.0"?>
+<caldavtest>
+  <description>Pfarrplaner native read-only CalDAV protocol checks</description>
+  <require-feature><feature>caldav</feature></require-feature>
+  <start/>
+  <test-suite name="Discovery and authentication">
+    <test name="OPTIONS root advertises read-only capabilities">
+      <request>
+        <method>OPTIONS</method>
+        <ruri>/dav/</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>200</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>DAV$1,calendar-access,sync-collection</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>!Set-Cookie</value></arg></verify>
+      </request>
+    </test>
+    <test name="Anonymous PROPFIND is rejected">
+      <request auth="no">
+        <method>PROPFIND</method>
+        <ruri>/dav/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>401</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>WWW-Authenticate</value></arg></verify>
+      </request>
+    </test>
+    <test name="Well-known GET and PROPFIND redirect without auth">
+      <request auth="no">
+        <method>GET</method>
+        <ruri>/.well-known/caldav</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>301</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>Location$http://localhost:18080/dav/</value></arg></verify>
+      </request>
+      <request auth="no">
+        <method>PROPFIND</method>
+        <ruri>/.well-known/caldav</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>301</value></arg></verify>
+      </request>
+    </test>
+    <test name="PROPFIND root principal and home">
+      <request>
+        <method>PROPFIND</method>
+        <ruri>/dav/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>propfind-root.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>propfindItems</callback><arg><name>count</name><value>1</value></arg></verify>
+      </request>
+      <request>
+        <method>PROPFIND</method>
+        <ruri>$principaluri1:</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>propfind-principal.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>Content-Type$application/xml;charset=utf-8</value></arg></verify>
+      </request>
+      <request>
+        <method>PROPFIND</method>
+        <ruri>$calendarhome1:</ruri>
+        <header><name>Depth</name><value>1</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>propfind-home.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>propfindItems</callback><arg><name>count</name><value>2</value></arg></verify>
+      </request>
+    </test>
+  </test-suite>
+  <test-suite name="Properties and reports">
+    <test name="Calendar properties and sync-token">
+      <request>
+        <method>PROPFIND</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>propfind-calendar.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>propfindItems</callback>
+          <arg><name>okprops</name>
+            <value>{DAV:}resourcetype</value>
+            <value>{DAV:}supported-report-set</value>
+            <value>{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set</value>
+            <value>{http://calendarserver.org/ns/}getctag</value>
+            <value>{DAV:}sync-token</value>
+          </arg>
+        </verify>
+        <grabproperty><property>{DAV:}sync-token</property><variable>$synctoken1:</variable></grabproperty>
+      </request>
+    </test>
+    <test name="calendar-query returns only authorized event">
+      <request>
+        <method>REPORT</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>1</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>calendar-query.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>multistatusItems</callback>
+          <arg><name>okhrefs</name><value>$calendarobject1:</value></arg>
+        </verify>
+        <verify><callback>dataString</callback>
+          <arg><name>contains</name><value>BEGIN:VCALENDAR</value><value>SUMMARY:CalDAVTester Gottesdienst</value></arg>
+          <arg><name>notcontains</name><value>BEGIN:VTODO</value></arg>
+        </verify>
+      </request>
+    </test>
+    <test name="calendar-multiget returns valid event and 404 for unknown">
+      <request>
+        <method>REPORT</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>1</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>multiget.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>multistatusItems</callback>
+          <arg><name>okhrefs</name><value>$calendarobject1:</value></arg>
+          <arg><name>badhrefs</name><value>unbekannt.ics</value></arg>
+        </verify>
+      </request>
+    </test>
+    <test name="GET and HEAD deliver consistent event with validators">
+      <request>
+        <method>GET</method>
+        <ruri>$calendarpath1:/$calendarobject1:</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>200</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>ETag</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>Content-Type$text/calendar;charset=utf-8</value></arg></verify>
+        <verify><callback>dataString</callback>
+          <arg><name>contains</name><value>BEGIN:VCALENDAR</value><value>UID:App-Models-Service--1@</value><value>SUMMARY:CalDAVTester Gottesdienst</value></arg>
+        </verify>
+      </request>
+      <request>
+        <method>HEAD</method>
+        <ruri>$calendarpath1:/$calendarobject1:</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>200</value></arg></verify>
+        <verify><callback>header</callback><arg><name>header</name><value>ETag</value></arg></verify>
+      </request>
+    </test>
+    <test name="sync-collection with token and limit">
+      <request>
+        <method>REPORT</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>sync-initial.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>multistatusItems</callback><arg><name>okhrefs</name><value>$calendarobject1:</value></arg></verify>
+      </request>
+      <request>
+        <method>REPORT</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>sync-token.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>207</value></arg></verify>
+        <verify><callback>multistatusItems</callback><arg><name>nohrefs</name><value>$calendarobject1:</value></arg></verify>
+      </request>
+    </test>
+  </test-suite>
+  <test-suite name="Read-only and security">
+    <test name="Write methods are rejected">
+      <request>
+        <method>PUT</method>
+        <ruri>$calendarpath1:/neu.ics</ruri>
+        <data><content-type>text/calendar; charset=utf-8</content-type><filepath>put-attempt.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>405</value></arg></verify>
+        <verify><callback>dataString</callback><arg><name>contains</name><value>method-not-allowed</value></arg></verify>
+      </request>
+      <request>
+        <method>DELETE</method>
+        <ruri>$calendarpath1:/$calendarobject1:</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>405</value></arg></verify>
+      </request>
+      <request>
+        <method>PROPPATCH</method>
+        <ruri>$calendarpath1:/</ruri>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>405</value></arg></verify>
+      </request>
+    </test>
+    <test name="Depth infinity and foreign calendar are rejected">
+      <request>
+        <method>PROPFIND</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>infinity</value></header>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>403</value></arg></verify>
+        <verify><callback>dataString</callback><arg><name>contains</name><value>propfind-finite-depth</value></arg></verify>
+      </request>
+      <request>
+        <method>PROPFIND</method>
+        <ruri>/dav/calendars/fremd@example.test/fremd/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>404</value></arg></verify>
+      </request>
+      <request>
+        <method>PROPFIND</method>
+        <ruri>$calendarpath1:/</ruri>
+        <header><name>Depth</name><value>0</value></header>
+        <data><content-type>text/xml; charset=utf-8</content-type><filepath>dtd.xml</filepath></data>
+        <verify><callback>statusCode</callback><arg><name>status</name><value>400</value></arg></verify>
+      </request>
+    </test>
+  </test-suite>
+  <end/>
+</caldavtest>

@@ -19,6 +19,7 @@ use App\CalDAV\Data\CalendarObjectData;
 use App\CalDAV\Exceptions\DavException;
 use App\Models\Calendar\CalendarDavSyncSnapshot;
 use App\Models\People\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -26,6 +27,9 @@ use Illuminate\Support\Str;
  */
 class CalDavSyncService
 {
+    /** URI-Präfix für RFC-6578-Sync-Tokens. */
+    private const TOKEN_PREFIX = 'urn:pfarrplaner:caldav:sync:';
+
     /**
      * Synchronisiert den aktuellen Objektbestand gegen einen optionalen Token.
      *
@@ -37,10 +41,7 @@ class CalDavSyncService
         array $objects,
         ?string $syncToken,
     ): CalDavSyncResult {
-        $current = [];
-        foreach ($objects as $object) {
-            $current[$object->uri] = $object->etag;
-        }
+        $current = $this->snapshotMap($objects);
         if ($syncToken === null || $syncToken === '') {
             $token = $this->issueToken($calendar, $user, $current);
 
@@ -75,6 +76,33 @@ class CalDavSyncService
     }
 
     /**
+     * Liefert einen stabilen Sync-Token für den aktuellen Collection-Zustand.
+     *
+     * Dieser Token wird als DAV:sync-token-Eigenschaft ausgeliefert und kann
+     * anschließend direkt in einem sync-collection-Report verwendet werden.
+     *
+     * @param  list<CalendarObjectData>  $objects  Aktueller Kalenderbestand.
+     */
+    public function tokenFor(CalendarCollectionData $calendar, User $user, array $objects): string
+    {
+        $current = $this->snapshotMap($objects);
+        $snapshot = CalendarDavSyncSnapshot::query()
+            ->where('user_id', $user->id)
+            ->where('calendar_connection_id', $calendar->connectionId)
+            ->where(function (Builder $query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>=', now());
+            })
+            ->orderByDesc('id')
+            ->first();
+        if ($snapshot instanceof CalendarDavSyncSnapshot
+            && $this->normalizeSnapshot($snapshot->snapshot) === $current) {
+            return $snapshot->token;
+        }
+
+        return $this->issueToken($calendar, $user, $current);
+    }
+
+    /**
      * Erstellt einen neuen Snapshot-Token und bereinigt abgelaufene Snapshots.
      *
      * @param  array<string, string>  $snapshot  Aktueller Objekt-Snapshot.
@@ -83,7 +111,7 @@ class CalDavSyncService
     {
         $days = config('caldav.sync_token_days', 30);
         $retention = is_numeric($days) ? max(1, (int) $days) : 30;
-        $token = Str::random(64);
+        $token = self::TOKEN_PREFIX.Str::random(64);
 
         CalendarDavSyncSnapshot::query()
             ->where('expires_at', '<', now())
@@ -100,6 +128,23 @@ class CalDavSyncService
     }
 
     /**
+     * Erstellt die deterministisch sortierte URI-ETag-Abbildung eines Bestands.
+     *
+     * @param  list<CalendarObjectData>  $objects  Aktueller Kalenderbestand.
+     * @return array<string, string>
+     */
+    private function snapshotMap(array $objects): array
+    {
+        $current = [];
+        foreach ($objects as $object) {
+            $current[$object->uri] = $object->etag;
+        }
+        ksort($current);
+
+        return $current;
+    }
+
+    /**
      * Normalisiert einen gespeicherten Snapshot zu einem String-Map.
      *
      * @param  array<string, mixed>  $snapshot  Gespeicherter Snapshot.
@@ -113,6 +158,7 @@ class CalDavSyncService
                 $normalized[$uri] = $etag;
             }
         }
+        ksort($normalized);
 
         return $normalized;
     }

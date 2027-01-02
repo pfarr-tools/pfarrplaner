@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!-- Kopie fuer den CalDAVTester-Lauf anpassen: Host, Port und Testtoken eintragen. -->
+<serverinfo>
+  <host>localhost</host>
+  <nonsslport>18080</nonsslport>
+  <sslport>8443</sslport>
+  <authtype>basic</authtype>
+  <features>
+    <feature>caldav</feature>
+    <feature>ctag</feature>
+    <feature>current-user-principal</feature>
+    <feature>sync-report</feature>
+    <feature>well-known</feature>
+  </features>
+  <substitutions>
+    <substitution><key>$userid1:</key><value>caldavtester@example.test</value></substitution>
+    <substitution><key>$pswd1:</key><value>CHANGE_ME_TOKEN</value></substitution>
+    <substitution><key>$principaluri1:</key><value>/dav/principals/caldavtester@example.test/</value></substitution>
+    <substitution><key>$calendarhome1:</key><value>/dav/calendars/caldavtester@example.test/</value></substitution>
+    <substitution><key>$calendarpath1:</key><value>/dav/calendars/caldavtester@example.test/caldavtester-kalender</value></substitution>
+    <substitution><key>$calendarobject1:</key><value>App-Models-Service--1.ics</value></substitution>
+    <substitution><key>$root:</key><value>/</value></substitution>
+  </substitutions>
+</serverinfo>
