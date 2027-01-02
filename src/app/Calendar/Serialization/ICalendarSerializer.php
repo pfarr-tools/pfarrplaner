@@ -201,6 +201,7 @@ class ICalendarSerializer
     private function addRecurrenceRules(VCalendar $calendar, VEvent $event, CalendarEntryData $data): void
     {
         $rule = $data->metadata['rrule'] ?? null;
+        $hasRule = false;
         if (is_string($rule) && trim($rule) !== '') {
             $normalized = preg_replace('/^RRULE:/i', '', trim($rule));
             if (is_string($normalized) && $normalized !== '') {
@@ -212,7 +213,11 @@ class ICalendarSerializer
                     );
                 }
                 $this->setProperty($event, 'RRULE', $normalized);
+                $hasRule = true;
             }
+        }
+        if (! $hasRule) {
+            return;
         }
         foreach (['exdates' => 'EXDATE', 'rdates' => 'RDATE'] as $metadataKey => $propertyName) {
             $rawValues = $data->metadata[$metadataKey] ?? [];

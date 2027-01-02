@@ -17,7 +17,6 @@ use App\CalDAV\Data\CalendarObjectData;
 use App\CalDAV\Services\CalDavObjectService;
 use App\Calendar\Data\RecurrenceOccurrence;
 use App\Calendar\Exports\IcsFeedService;
-use App\Calendar\Services\CalendarProjectionService;
 use App\Calendar\Services\HolidayDataImportService;
 use App\Calendar\Services\LegacyRecurrenceExceptionBackfillService;
 use App\Calendar\Services\RecurrenceExceptionService;
@@ -167,7 +166,7 @@ final class LegacyRecurrenceExceptionIntegrationFeatureTest extends TestCase
         self::assertSame(1, ServiceRecurrenceException::query()->where('service_id', $serviceId)->count());
         self::assertSame(2, Occurence::query()->where('service_id', $serviceId)->count());
 
-        app(CalendarProjectionService::class)->projectSource('service', (string) $serviceId);
+        self::assertSame(0, Artisan::call('calendar:rebuild', ['--type' => 'service']));
         $main = CalendarEntry::query()
             ->where('source_type', 'service')
             ->where('source_id', (string) $serviceId)
@@ -266,5 +265,266 @@ final class LegacyRecurrenceExceptionIntegrationFeatureTest extends TestCase
             'note' => 'Benutzerverschiebung',
         ]);
         self::assertSame(3, Occurence::query()->where('service_id', $moveService->id)->count());
+    }
+
+    /**
+     * Prüft, dass ein nicht abgesagter Einzeltermin weiterhin in ICS und CalDAV exportiert wird.
+     */
+    public function test_uncancelled_single_service_is_exported_in_ics_and_caldav(): void
+    {
+        ['city' => $city, 'user' => $user, 'connection' => $connection, 'token' => $token] = $this->createExportContext('single-visible');
+        $service = $this->createSingleService($city, 'Sichtbarer Einzeltermin');
+        $serviceId = $service->getKey();
+        self::assertIsInt($serviceId);
+
+        self::assertSame(1, Occurence::query()->where('service_id', $serviceId)->count());
+        self::assertNotNull($this->mainCalendarEntry($serviceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringContainsString('SUMMARY:Sichtbarer Einzeltermin', $ics);
+        self::assertSame(1, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertTrue($this->contentsContain($caldav, 'SUMMARY:Sichtbarer Einzeltermin'));
+        self::assertSame(1, $this->veventCount($caldav));
+    }
+
+    /**
+     * Prüft rekonstruierte Absage, Wiederherstellung und erneute Absage eines Einzeltermins.
+     */
+    public function test_legacy_cancelled_single_service_is_removed_and_restored_consistently(): void
+    {
+        ['city' => $city, 'user' => $user, 'connection' => $connection, 'token' => $token] = $this->createExportContext('single-legacy');
+        $service = $this->createSingleService($city, 'Gelöschter Einzeltermin');
+        $serviceId = $service->getKey();
+        self::assertIsInt($serviceId);
+        self::assertSame(1, Occurence::query()->where('service_id', $serviceId)->count());
+        self::assertNotNull($this->mainCalendarEntry($serviceId));
+
+        DB::table('occurences')->where('service_id', $serviceId)->delete();
+        $summary = app(LegacyRecurrenceExceptionBackfillService::class)->backfill();
+        self::assertSame(1, $summary['created']);
+        self::assertDatabaseHas('service_recurrence_exceptions', [
+            'service_id' => $serviceId,
+            'original_starts_at' => '2026-06-07 08:00:00',
+            'original_ends_at' => '2026-06-07 09:00:00',
+            'kind' => ServiceRecurrenceException::KIND_CANCEL,
+            'note' => LegacyRecurrenceExceptionBackfillService::NOTE,
+        ]);
+        self::assertSame(0, app(RecurrenceMaterializationService::class)->sync($service->fresh() ?? $service));
+        self::assertSame(0, Artisan::call('calendar:rebuild', ['--type' => 'service']));
+        self::assertNull($this->mainCalendarEntry($serviceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringNotContainsString('Gelöschter Einzeltermin', $ics);
+        self::assertSame(0, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertFalse($this->contentsContain($caldav, 'Gelöschter Einzeltermin'));
+        self::assertSame(0, $this->veventCount($caldav));
+
+        $exception = ServiceRecurrenceException::query()
+            ->where('service_id', $serviceId)
+            ->where('kind', ServiceRecurrenceException::KIND_CANCEL)
+            ->firstOrFail();
+        $exception->delete();
+        self::assertSame(1, Occurence::query()->where('service_id', $serviceId)->count());
+        self::assertNotNull($this->mainCalendarEntry($serviceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringContainsString('SUMMARY:Gelöschter Einzeltermin', $ics);
+        self::assertSame(1, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertTrue($this->contentsContain($caldav, 'SUMMARY:Gelöschter Einzeltermin'));
+        self::assertSame(1, $this->veventCount($caldav));
+
+        $occurrence = Occurence::query()->where('service_id', $serviceId)->firstOrFail();
+        $recreated = app(RecurrenceExceptionService::class)
+            ->cancelMaterializedOccurrence($service->fresh() ?? $service, $occurrence);
+        self::assertInstanceOf(ServiceRecurrenceException::class, $recreated);
+        self::assertSame(0, Occurence::query()->where('service_id', $serviceId)->count());
+        self::assertNull($this->mainCalendarEntry($serviceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringNotContainsString('Gelöschter Einzeltermin', $ics);
+        self::assertSame(0, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertFalse($this->contentsContain($caldav, 'Gelöschter Einzeltermin'));
+        self::assertSame(0, $this->veventCount($caldav));
+    }
+
+    /**
+     * Prüft das aktuelle Löschen eines Einzeltermins über Web- und API-Controller bis zum Export.
+     */
+    public function test_current_single_service_delete_via_web_and_api_removes_projection_and_exports(): void
+    {
+        ['city' => $city, 'user' => $user, 'connection' => $connection, 'token' => $token] = $this->createExportContext('single-controller');
+        $webService = $this->createSingleService($city, 'Web-Einzeltermin');
+        $webServiceId = $webService->getKey();
+        self::assertIsInt($webServiceId);
+        $webService->participants()->attach($user->getKey(), ['category' => 'P']);
+        $webOccurrence = Occurence::query()->where('service_id', $webServiceId)->firstOrFail();
+        $this->actingAs($user)
+            ->delete(route('occurence.destroy', $webOccurrence))
+            ->assertRedirect();
+
+        self::assertDatabaseHas('service_recurrence_exceptions', [
+            'service_id' => $webServiceId,
+            'kind' => ServiceRecurrenceException::KIND_CANCEL,
+        ]);
+        self::assertSame(0, Occurence::query()->where('service_id', $webServiceId)->count());
+        self::assertNull($this->mainCalendarEntry($webServiceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringNotContainsString('Web-Einzeltermin', $ics);
+        self::assertSame(0, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertFalse($this->contentsContain($caldav, 'Web-Einzeltermin'));
+        self::assertSame(0, $this->veventCount($caldav));
+
+        $apiService = $this->createSingleService($city, 'API-Einzeltermin', '2026-06-08 10:00:00');
+        $apiServiceId = $apiService->getKey();
+        self::assertIsInt($apiServiceId);
+        $apiService->participants()->attach($user->getKey(), ['category' => 'P']);
+        $apiOccurrence = Occurence::query()->where('service_id', $apiServiceId)->firstOrFail();
+        $this->actingAs($user, 'api')
+            ->deleteJson(route('api.occurence.destroy', $apiOccurrence))
+            ->assertOk();
+
+        self::assertDatabaseHas('service_recurrence_exceptions', [
+            'service_id' => $apiServiceId,
+            'kind' => ServiceRecurrenceException::KIND_CANCEL,
+        ]);
+        self::assertSame(0, Occurence::query()->where('service_id', $apiServiceId)->count());
+        self::assertNull($this->mainCalendarEntry($apiServiceId));
+        $ics = $this->icsExportContent($user, $token, $city);
+        self::assertStringNotContainsString('API-Einzeltermin', $ics);
+        self::assertSame(0, substr_count($ics, 'BEGIN:VEVENT'));
+        $caldav = $this->caldavExportContents($user, $connection);
+        self::assertFalse($this->contentsContain($caldav, 'API-Einzeltermin'));
+        self::assertSame(0, $this->veventCount($caldav));
+    }
+
+    /**
+     * Legt Stadt, Exportbenutzer, Kalenderverbindung und ICS-Token für Einzelterminprüfungen an.
+     *
+     * @return array{city: City, user: User, connection: CalendarConnection, token: string}
+     */
+    private function createExportContext(string $suffix): array
+    {
+        $city = City::factory()->createOne(['name' => 'Exportstadt '.$suffix]);
+        $user = User::factory()->createOne([
+            'email' => 'export-'.$suffix.'@example.test',
+            'is_official_user' => true,
+            'first_name' => 'Eva',
+            'last_name' => 'Export',
+        ]);
+        $user->cities()->attach($city->id, ['permission' => 'r']);
+        $connection = CalendarConnection::factory()->createOne([
+            'user_id' => $user->getKey(),
+            'title' => 'Exportkalender '.$suffix,
+            'include_hidden' => true,
+            'include_alternate' => false,
+            'include_vacations' => false,
+            'include_rite_anniversaries' => false,
+        ]);
+        $connection->cities()->attach($city->id, ['connection_type' => CalendarConnection::CONNECTION_TYPE_ALL]);
+        $token = $user->createToken('Kalender-Feed', ['calendar:feed'])->plainTextToken;
+
+        return ['city' => $city, 'user' => $user, 'connection' => $connection, 'token' => $token];
+    }
+
+    /**
+     * Legt einen nicht wiederkehrenden Gottesdienst in der angegebenen Stadt an.
+     */
+    private function createSingleService(City $city, string $title, string $localStart = '2026-06-07 10:00:00'): Service
+    {
+        $start = CarbonImmutable::parse($localStart, 'Europe/Berlin')->utc();
+
+        return Service::factory()->createOne([
+            'city_id' => $city->id,
+            'date' => $start,
+            'end' => $start->addHour(),
+            'rrule' => '',
+            'title' => $title,
+            'hidden' => false,
+            'event_class' => 'service',
+        ]);
+    }
+
+    /**
+     * Liefert den Haupt-Kalendereintrag eines Gottesdienstes.
+     */
+    private function mainCalendarEntry(int $serviceId): ?CalendarEntry
+    {
+        /** @var CalendarEntry|null $entry */
+        $entry = CalendarEntry::query()
+            ->where('source_type', 'service')
+            ->where('source_id', (string) $serviceId)
+            ->where('source_key', '')
+            ->first();
+
+        return $entry;
+    }
+
+    /**
+     * Liest den ICS-Export des Benutzers für seine Gemeinde.
+     */
+    private function icsExportContent(User $user, string $token, City $city): string
+    {
+        $cityId = $city->getKey();
+        self::assertIsInt($cityId);
+        $response = $this->get(route('ical.export', [
+            'user' => $user->getKey(),
+            'token' => $token,
+            'key' => 'allServices',
+            'cities' => (string) $cityId,
+        ]));
+        $response->assertOk();
+        $content = $response->getContent();
+        self::assertIsString($content);
+
+        return $content;
+    }
+
+    /**
+     * Liest die serialisierten CalDAV-Objekte des Benutzers für seine Verbindung.
+     *
+     * @return list<string>
+     */
+    private function caldavExportContents(User $user, CalendarConnection $connection): array
+    {
+        $contents = [];
+        $objects = app(CalDavObjectService::class)
+            ->objectsFor($user->fresh() ?? $user, $connection->fresh() ?? $connection);
+        foreach ($objects as $object) {
+            $contents[] = $object->calendarData;
+        }
+
+        return $contents;
+    }
+
+    /**
+     * Prüft, ob eines der Exportobjekte den gesuchten Inhalt enthält.
+     *
+     * @param  list<string>  $contents  Serialisierte Exportobjekte.
+     */
+    private function contentsContain(array $contents, string $needle): bool
+    {
+        foreach ($contents as $content) {
+            if (str_contains($content, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Zählt die VEVENT-Blöcke über alle Exportobjekte.
+     *
+     * @param  list<string>  $contents  Serialisierte Exportobjekte.
+     */
+    private function veventCount(array $contents): int
+    {
+        $count = 0;
+        foreach ($contents as $content) {
+            $count += substr_count($content, 'BEGIN:VEVENT');
+        }
+
+        return $count;
     }
 }

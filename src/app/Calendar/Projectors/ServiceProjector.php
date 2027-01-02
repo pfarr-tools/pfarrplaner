@@ -106,6 +106,7 @@ class ServiceProjector implements CalendarProjector
         $exdates = [];
         $exportHorizon = null;
         $exceptionEntries = [];
+        $singleOccurrenceCancelled = $seriesUuid === null && $this->isSingleOccurrenceCancelled($service, $date);
         if ($seriesUuid !== null && (
             (bool) ($service->exclude_school_holidays ?? false)
             || (bool) ($service->exclude_public_holidays ?? false)
@@ -129,7 +130,7 @@ class ServiceProjector implements CalendarProjector
             if ($originalLocal === null) {
                 continue;
             }
-            if (in_array($exception->kind, [
+            if ($seriesUuid !== null && in_array($exception->kind, [
                 ServiceRecurrenceException::KIND_CANCEL,
                 ServiceRecurrenceException::KIND_MOVE,
             ], true)) {
@@ -184,20 +185,47 @@ class ServiceProjector implements CalendarProjector
                 );
             }
         }
-        $main = $this->entryData(
-            $service,
-            $date,
-            null,
-            '',
-            $seriesUuid,
-            null,
-            false,
-            [],
-            array_values(array_unique($exdates)),
-            $exportHorizon,
-        );
+        $entries = $exceptionEntries;
+        if (! $singleOccurrenceCancelled) {
+            array_unshift($entries, $this->entryData(
+                $service,
+                $date,
+                null,
+                '',
+                $seriesUuid,
+                null,
+                false,
+                [],
+                array_values(array_unique($exdates)),
+                $exportHorizon,
+            ));
+        }
 
-        return array_merge([$main], $exceptionEntries);
+        return $entries;
+    }
+
+    /**
+     * Prüft, ob der einzige Termin eines nicht wiederkehrenden Dienstes abgesagt ist.
+     */
+    private function isSingleOccurrenceCancelled(Service $service, CarbonInterface $date): bool
+    {
+        $originalStart = CarbonImmutable::instance($date)->setTimezone('Europe/Berlin');
+        if ((bool) ($service->is_allday ?? false)) {
+            $originalStart = $originalStart->startOfDay();
+        }
+        $originalStartUtc = $originalStart->utc()->format('Y-m-d H:i:s');
+        foreach ($service->recurrenceExceptions as $exception) {
+            if (! $exception instanceof ServiceRecurrenceException
+                || $exception->kind !== ServiceRecurrenceException::KIND_CANCEL
+                || $exception->original_starts_at === null) {
+                continue;
+            }
+            if (CarbonImmutable::instance($exception->original_starts_at)->utc()->format('Y-m-d H:i:s') === $originalStartUtc) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

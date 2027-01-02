@@ -215,6 +215,23 @@ class CalendarSerializationFeatureTest extends TestCase
         self::assertSame('service-'.$service->id, $move->series_uuid);
     }
 
+    public function test_exdates_and_rdates_without_rrule_are_not_serialized(): void
+    {
+        $data = $this->data([
+            'metadata' => [
+                'exdates' => ['20260614T100000'],
+                'rdates' => ['2026-06-20T10:00:00+02:00'],
+            ],
+        ]);
+        $serialized = app(ICalendarSerializer::class)->serializeEntry($data);
+        $event = $this->eventFrom($serialized);
+
+        self::assertSame([], $event->select('RRULE'));
+        self::assertSame([], $event->select('EXDATE'));
+        self::assertSame([], $event->select('RDATE'));
+        self::assertSame([], (new IcsValidator)->validate($serialized));
+    }
+
     private function eventFrom(string $serialized): VEvent
     {
         $calendar = Reader::read($serialized);

@@ -1054,10 +1054,13 @@ dauerhafte Absagen (`service_recurrence_exceptions`, Art `cancel`). Vorher
 erzeugte Serien-Updates konnten solche Löschungen bereits überschreiben;
 diese Fälle sowie Lücken außerhalb des damaligen Materialisierungshorizonts
 lassen sich nicht mehr zuverlässig erkennen und werden bewusst nicht
-erfunden. Aus demselben Grund werden Serien mit aktivierten Ferien- oder
-Feiertagsausschlüssen, ungültigen Bestandszeilen, ohne verbleibende
-Vergleichszeilen oder mit weniger als zwei vorhandenen Vorkommen
-übersprungen. Bestehende Ausnahmen bleiben unverändert, vorhandene
+erfunden. Aus demselben Grund werden mehrteilige Serien mit aktivierten
+Ferien- oder Feiertagsausschlüssen, ungültigen Bestandszeilen, ohne
+verbleibende Vergleichszeilen oder mit weniger als zwei vorhandenen
+Vorkommen übersprungen. Einzelne Dienste ohne Wiederholung (`rrule = ''`)
+beziehungsweise Serien mit genau einem erwarteten Vorkommen werden dagegen
+bei fehlenden Vorkommenszeilen und ohne bestehende Ausnahme als Absage
+rekonstruiert. Bestehende Ausnahmen bleiben unverändert, vorhandene
 Vorkommen und Gottesdienste werden nicht gelöscht.
 
 Der Lauf ist idempotent und kann vor oder nach dem Update geprüft werden:

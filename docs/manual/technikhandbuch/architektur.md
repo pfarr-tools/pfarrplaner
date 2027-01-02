@@ -221,10 +221,14 @@ Vorkommen werden nur innerhalb einer belastbaren Serie ergänzt; führende
 Lücken werden nur bei Serienbeginn innerhalb des rollierenden
 Vergangenheitsfensters oder bei nachweislich älterem Zeilenbestand
 rekonstruiert, nachlaufende Lücken nur bis zur aktuellen rollierenden
-Obergrenze. Serien mit Ferien-/Feiertagsausschluss, ungültigen Zeilen, ohne
-verbleibende Vergleichszeilen oder mit weniger als zwei vorhandenen
-Vorkommen werden übersprungen; bestehende Ausnahmen werden weder überschrieben
-noch dupliziert, und `occurences`- sowie `services`-Daten bleiben unverändert.
+Obergrenze. Mehrteilige Serien mit Ferien-/Feiertagsausschluss, ungültigen
+Zeilen, ohne verbleibende Vergleichszeilen oder mit weniger als zwei
+vorhandenen Vorkommen werden übersprungen; einzelne Dienste ohne Wiederholung
+(`rrule = ''`) beziehungsweise Serien mit genau einem erwarteten Vorkommen
+werden bei fehlenden Vorkommenszeilen und ohne bestehende Ausnahme dagegen als
+Absage (`cancel`) rekonstruiert. Bestehende Ausnahmen werden weder
+überschrieben noch dupliziert, und `occurences`- sowie `services`-Daten
+bleiben unverändert.
 Nicht rekonstruierbar sind damit insbesondere manuelle Löschungen außerhalb
 des damaligen Horizonts, bereits durch frühere Serien-Updates überschriebene
 Ausschlüsse sowie Lücken, die nicht eindeutig von einem neuen
@@ -258,6 +262,11 @@ Feiertagsdaten werden über `HolidayDataImportService` und
 Serienvorkommen und Projektionen erneuert. Unsichere Serien mit
 Ferienregeln erhalten im Export einen endlichen `UNTIL`-Horizont, und
 konkrete Ferienausschlüsse fließen als `EXDATE` in das Read Model ein.
+Ein nicht wiederkehrender Dienst mit dauerhafter Absage für seinen einzigen
+Termin wird nicht als aktiver Haupt-Eintrag projiziert und erscheint damit
+auch nicht als aktives VEVENT in ICS oder CalDAV; wird die Absage entfernt,
+erzeugt die Reprojektion den Eintrag erneut. `EXDATE`- und `RDATE`-Angaben
+werden ausschließlich zusammen mit einer `RRULE` serialisiert.
 Tests in `tests/Feature/RecurrenceMaterializationFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionApiFeatureTest.php`,
 `tests/Feature/RecurrenceExceptionIntegrationFeatureTest.php`,
